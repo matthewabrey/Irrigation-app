@@ -700,7 +700,10 @@ function vSheet(){
   var body=R.list.map(function(f,i){
     var s=R.stats[i],k=s.k,pass={},plan={},run=ro?null:fieldProg(k);
     s.p.forEach(function(x){pass[x[0]]=(pass[x[0]]||0)+(+x[2]||0);});s.g.forEach(function(x){plan[x[0]]=x[1];});
-    var showPred=s.st!==9&&!s.missed.length&&!s.g.some(function(x){return x[0]>=T;})&&!(run&&run.running&&run.running.length);
+    // the next round is predicted from this round's start even while machines are still on the field (Excel did the same);
+    // only an overdue prediction is held back while it's being watered
+    var going=!!(run&&run.running&&run.running.length);
+    var showPred=s.st!==9&&!s.missed.length&&!s.g.some(function(x){return x[0]>=T;})&&!(going&&s.dueIso&&s.dueIso<=T);
     var pred=showPred&&s.dueIso?(s.dueIso<T?T:s.dueIso):null;
     var cells=days.map(function(d){
       var c='',t='',cl=(d===T?'tday':'')+(new Date(d+'T12:00:00').getDay()===1?' wk':'');
