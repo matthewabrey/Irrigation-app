@@ -201,7 +201,7 @@ table.sheet th.tday{background:#fdf1e2;color:var(--tx)}
 
 <script>
 /* ═══════════════════════════════════════════════════════════════════════════
-   ABREYS IRRIGATION — v1.6 (23/11/26): Admin brings through 2027 veg fields only + lists veg fields with no runs; v1.5 own irrigation-relay; v1.4 run maps (Admin upload → map + next run for staff and supervisors); v1.3 priority sort on the Sort button — irrigation.abreys.app
+   ABREYS IRRIGATION — v1.9 (04/12/26): Admin keeps your links until published + clear publish errors; v1.8 (04/12/26): field sheet Runs card (order + tap-to-enlarge map, or ‘no run map linked’); v1.7 (01/12/26): Supervisor in-progress shows who/when/next, ✓ Done, idle rounds drop off; v1.6 (23/11/26): Admin brings through 2027 veg fields only + lists veg fields with no runs; v1.5 own irrigation-relay; v1.4 run maps (Admin upload → map + next run for staff and supervisors); v1.3 priority sort on the Sort button — irrigation.abreys.app
    Masters (re-read every load, never copied): FieldPlan.html (fields, estates,
    zones, cropping, water rates, isOurs/zone rules) and Omnia via the relay
    (varieties, onion types, working areas, field names).
@@ -954,7 +954,7 @@ function openField(k){
     +(is26()?'':'<div class="small" style="margin:6px 0;display:flex;gap:6px;align-items:center;flex-wrap:wrap"><span class="muted">Irrigated area</span><input type="number" step="0.01" value="'+(irrHa(f)!=null?irrHa(f):'')+'" placeholder="'+f.ha+'" onchange="setIrrHa('+jsq(k)+',this.value)" style="width:80px;padding:5px;border:1px solid var(--bd);border-radius:5px"><span class="muted">ha — leave blank to use the whole field ('+f.ha+' ha). Set it when only part of the field is watered.</span></div>'
       +'<div class="small" style="margin:6px 0;display:flex;gap:6px;align-items:center;flex-wrap:wrap"><span class="muted">Runs in field</span><input type="number" value="'+(runsOf(k)||'')+'" onchange="setRuns('+jsq(k)+',this.value);openField('+jsq(k)+')" style="width:60px;padding:5px;border:1px solid var(--bd);border-radius:5px">'
       +'<span class="muted">run length</span><input type="number" value="'+((cfg().runLen||{})[k]||'')+'" onchange="setRunLen('+jsq(k)+',this.value)" style="width:70px;padding:5px;border:1px solid var(--bd);border-radius:5px"><span class="muted">m (lets the start screen work out the finish time from speed)</span></div>'
-      +progHtml(k)+fieldSetsHtml(k))+'<div style="margin:8px 0">'+esc(s.c)+(s.sub?' · <span class="sub" style="font-size:13px">'+esc(subOf(f))+'</span>':'')+' &nbsp; '+badge(s)+'</div>'
+      +progHtml(k)+fieldSetsHtml(k))+'<div style="margin:8px 0">'+esc(s.c)+(s.sub?' · <span class="sub" style="font-size:13px">'+esc(subOf(f))+'</span>':'')+' &nbsp; '+badge(s)+'</div>'+(is26()?'':rmFieldBlock(k))
     +'<div class="kpis" style="grid-template-columns:repeat(4,1fr)"><div class="kpi"><div class="l">Apps</div><div class="v">'+t.apps+'</div></div><div class="kpi"><div class="l">Applied</div><div class="v">'+s.perAc.toFixed(1)+'″</div></div>'
     +'<div class="kpi"><div class="l">Plan rate</div><div class="v">'+(rt==null?'—':rt)+'″</div></div><div class="kpi"><div class="l">Warning</div><div class="v">'+(s.gap==null?'—':s.gap+'d')+'</div></div></div>'
     +(is26()?'':'<div class="card"><h3>Log a pass</h3><div class="pad form"><div class="row2"><div><label>Date</label><input type="date" id="fdD" value="'+T+'"></div><div><label>Told (mm)</label><input type="number" inputmode="decimal" id="fdT" value="'+told+'"></div></div>'
@@ -964,7 +964,7 @@ function openField(k){
       +(s.st===2?'<input type="number" value="'+(s.mm2||'')+'" placeholder="mm" onchange="setMm2('+jsq(k)+',this.value)" style="width:64px;padding:6px;border:1px solid var(--r2);border-radius:6px"> <span class="small muted">mm to put on</span>':'')+'</div>'
       +(prog?'<div class="small" style="margin-bottom:10px">Programmed: '+prog+'</div>':''))
     +'<div style="font-weight:600;color:var(--g1);margin:6px 0">Passes</div><div class="plist">'+pl+'</div>'
-    +(is26()?'':(rmField(k)?'<div class="small" style="margin-top:10px"><b>Run order:</b> '+esc(rmOrderTxt(k))+(rmField(k).dur.length?' · ⏱ '+esc(rmField(k).dur.join(' / ')):'')+'</div>':'')+'<div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap">'+mapBtn(k,'','Run map')+'<button class="btn sm" onclick="closeModal();openPlan({k:'+jsq(k)+'})">+ Plan a move here</button><button class="btn o sm" onclick="window._logKey='+jsq(k)+';closeModal();go(\'log\')">Open in quick log</button><button class="btn r sm" onclick="if(confirm(\'Hide this field from the irrigation list?\'))hideField('+jsq(k)+')">Hide from list</button></div>'));
+    +(is26()?'':'<div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm" onclick="closeModal();openPlan({k:'+jsq(k)+'})">+ Plan a move here</button><button class="btn o sm" onclick="window._logKey='+jsq(k)+';closeModal();go(\'log\')">Open in quick log</button><button class="btn r sm" onclick="if(confirm(\'Hide this field from the irrigation list?\'))hideField('+jsq(k)+')">Hide from list</button></div>'));
 }
 
 /* ═══ OPERATIONS — the three stages ═══════════════════════════════════════
@@ -1131,7 +1131,9 @@ function fieldProg(k){
   var remaining=N?Math.max(0,N-runs.length):0;
   var par=Math.max(1,running.length);
   var est=lastF?(remaining&&avg?addMin(lastF,remaining*avg/par):lastF):null;
-  return {N:N,runs:runs,pid:pid,sets:cs,running:running,done:Object.keys(done).length,complete:!!(N&&runs.length>=N&&!running.length),est:est,avg:avg,start:cs[0].s};
+  var rr=(LOCAL&&LOCAL.log||{})[k],closed=!!(rr&&rr.cd===pid),idle=!running.length&&lastF&&minsTo(lastF,nowDT())>3*1440;
+  var last=cs.slice().sort(function(a,b){return (a.end||a.f||'')<(b.end||b.f||'')?1:-1;})[0];
+  return {N:N,runs:runs,pid:pid,sets:cs,running:running,done:Object.keys(done).length,complete:!!((N&&runs.length>=N&&!running.length)||closed||idle),closed:closed,idle:idle,last:last,est:est,avg:avg,start:cs[0].s};
 }
 function nextRun(k,withPlans){var m=rmNextRun(k,withPlans);if(m)return m;var taken=rmTaken(k,withPlans),N=runsOf(k);for(var r=1;r<=(N||99);r++)if(taken.indexOf(String(r))<0)return String(r);return '1';}
 function progHtml(k,compact){
@@ -1162,6 +1164,7 @@ function startSet(o){
   if(o.plan){var pl=ops()[o.plan];if(pl){pl.done=1;opPut(pl);}}
   opsCommit();toast('Started '+((mach(o.m)||{}).n||'machine')+' on '+f.field+' run '+(o.run||1));return true;
 }
+function fieldDone(k){var f=BYKEY[k];if(!f||!confirm('Mark this round on '+f.field+' as finished? It leaves Fields in progress; the next start begins a new round.'))return;rec(f).cd=fieldProg(k).pid;touch(f);}
 function stopMachine(id){var ms=machState(id);if(!ms.cur)return;if(!confirm('Mark '+((mach(id)||{}).n||'machine')+' as finished / stopped now?'))return;ms.cur.end=nowDT();opPut(ms.cur);opsCommit();}
 function delOp(id){var o=ops()[id];if(!o||!confirm('Delete this?'))return;o.x=1;opPut(o);opsCommit();closeModal();}
 
@@ -1272,10 +1275,16 @@ function vSup(){
   prog.sort(function(a,b){return (prRank(a[2].pr)-prRank(b[2].pr))||(a[0].field<b[0].field?-1:1);});
   var mini=function(s){return s.pr?'<span class="pri mini '+s.pr+'" title="priority set in the Records"></span>':'';};
   var prows=prog.map(function(x){var f=x[0],fp=x[1],k=key(f),pct=fp.N?Math.round(fp.done/fp.N*100):0;
+    var now=fp.running.map(function(r){var m=mach(r.m);return '<div><b>'+esc(m?m.n:'?')+'</b> · run '+esc(r.run)+' · '+esc(first(nameOf(r.emp)))+' · in at <b>'+tShow(r.f)+'</b></div>';}).join('')
+      ||(fp.last?'<div class="muted">nothing running — last run '+esc(fp.last.run)+' finished '+tShow(fp.last.end||fp.last.f)+'</div>':'');
+    var nxp=plans.filter(function(p){return p.k===k;});
+    var nx=nxp.map(function(p){var m=mach(p.m);return '<div><b>'+esc(p.at)+'</b>'+(p.d!==T?' '+dm(p.d):'')+' · run '+esc(p.run)+' · '+esc(first(nameOf(p.emp)))+' · '+esc(m?m.n:'?')+'</div>';}).join('')
+      ||'<div style="color:var(--r1);font-weight:600">next run '+esc(nextRun(k,true))+' not planned</div>';
     return '<tr><td class="fn" onclick="openField('+jsq(k)+')">'+mini(x[2])+esc(f.field)+'<div class="sub">'+esc(crop(f))+'</div></td>'
-      +'<td><div class="bar" style="width:110px"><i style="width:'+pct+'%"></i></div><span class="small">'+fp.done+' of '+(fp.N||'?')+' runs done · '+fp.running.length+' running</span></td>'
-      +'<td class="n small">'+tShow(fp.start)+'</td><td class="n"><b>'+(fp.N?tShow(fp.est):'<span class="muted small">set runs</span>')+'</b></td>'
-      +'<td style="white-space:nowrap">'+(rmField(k)?'<div class="small" style="font-weight:600;color:var(--g1);margin-bottom:3px">next: run '+esc(nextRun(k,true))+'</div>':'')+mapBtn(k,nextRun(k,true),'')+' <button class="btn o sm" onclick="openPlan({k:'+jsq(k)+'})">+ plan next run</button></td></tr>';}).join('');
+      +'<td><div class="bar" style="width:110px"><i style="width:'+pct+'%"></i></div><span class="small">'+fp.done+' of '+(fp.N||'?')+' runs done</span><div class="muted small">started '+tShow(fp.start)+'</div></td>'
+      +'<td class="small">'+now+'</td><td class="small">'+nx+'</td>'
+      +'<td class="n"><b>'+(fp.N?tShow(fp.est):'<span class="muted small">runs not set</span>')+'</b></td>'
+      +'<td style="white-space:nowrap">'+mapBtn(k,nextRun(k,true),'')+' <button class="btn o sm" onclick="openPlan({k:'+jsq(k)+'})">+ plan next run</button> <button class="btn o sm" onclick="fieldDone('+jsq(k)+')" title="this round is finished">✓ Done</button></td></tr>';}).join('');
   var trows=todo.map(function(x){var f=x[0],s=x[2],k=key(f);
     return '<tr><td class="fn" onclick="openField('+jsq(k)+')">'+mini(s)+esc(f.field)+'<div class="sub">'+esc(crop(f))+(s.sub?' · '+esc(s.sub):'')+'</div></td><td>'+badge(s)+'</td>'
       +'<td class="n">'+fmt(acres(f),1)+' ac</td><td class="n small">'+(runsOf(k)?runsOf(k)+' runs':'<span class="muted">runs?</span>')+'</td>'
@@ -1293,7 +1302,7 @@ function vSup(){
     +'<div class="kpi"><div class="l">To start</div><div class="v">'+todo.length+'</div><div class="s">due / definitely / programmed</div></div></div>'
     +(M.length?'':'<div class="banner warn">No machines set up'+(sel!=='ALL'?' for '+esc(sel):'')+' yet — add them under <span class="lnk" onclick="go(\'set\')">Settings → Machines</span>.</div>')
     +'<div class="card"><h3>Tonight’s moves <span class="muted small" style="font-weight:400">in time order — staff see these on their page</span></h3><div class="tw"><table><thead><tr><th class="n">Time</th><th>Staff</th><th>Machine</th><th>From</th><th>To</th><th></th></tr></thead><tbody>'+(plrows||'<tr><td colspan="6" class="muted pad">No moves planned.</td></tr>')+'</tbody></table></div></div>'
-    +'<div class="card"><h3>Fields in progress</h3><div class="tw"><table><thead><tr><th class="fn">Field</th><th>Progress</th><th class="n">Started</th><th class="n">Field finishes ~</th><th></th></tr></thead><tbody>'+(prows||'<tr><td colspan="5" class="muted pad">Nothing part-way through.</td></tr>')+'</tbody></table></div></div>'
+    +'<div class="card"><h3>Fields in progress <span class="muted small" style="font-weight:400">who’s on it now, what’s next and when — a round drops off when all its runs are done, you press ✓ Done, or nothing has run for 3 days</span></h3><div class="tw"><table><thead><tr><th class="fn">Field</th><th>Progress</th><th>On it now</th><th>Next move</th><th class="n">Field finishes ~</th><th></th></tr></thead><tbody>'+(prows||'<tr><td colspan="6" class="muted pad">Nothing part-way through.</td></tr>')+'</tbody></table></div></div>'
     +'<div class="card"><h3>To start — from the Records <span class="muted small" style="font-weight:400">due (1), definitely start (2) and programmed (3), not yet planned · priority first</span></h3><div class="tw"><table><thead><tr><th class="fn">Field</th><th>Status</th><th class="n">Area</th><th class="n">Runs</th><th></th></tr></thead><tbody>'+(trows||'<tr><td colspan="5" class="muted pad">Nothing waiting.</td></tr>')+'</tbody></table></div></div>'
     +'<div class="card"><h3>Machines</h3><div class="tw"><table><thead><tr><th class="fn">Machine</th><th>On</th><th class="n">Started</th><th class="n">Finishes</th><th class="hide-m">Speed / angle</th><th>By</th><th>Next move</th><th></th></tr></thead><tbody>'+(mrows||'<tr><td colspan="8" class="muted pad">—</td></tr>')+'</tbody></table></div></div>';
 }
@@ -1615,6 +1624,39 @@ function rmNext(k,after,withPlans){
 function rmNextRun(k,withPlans){var n=rmNext(k,null,withPlans),taken=rmTaken(k,withPlans);if(!n||!n.st)return null;
   for(var i=0;i<n.st.ids.length;i++)if(taken.indexOf(n.st.ids[i])<0)return n.st.ids[i];return n.st.ids[0];}
 function rmAfterTxt(k,run){var n=rmNext(k,run,false);if(!n)return '';if(n.end||!n.st)return 'last run on '+(n.m?n.m.toLowerCase()+'’s list':'the list');return 'next: run '+n.st.t+(n.m?' ('+n.m+')':'');}
+/* the Runs card on the field sheet: order per machine (done / next marked) and a small map — tap it for the full map */
+function rmFieldBlock(k){
+  var F=rmField(k);
+  if(!F)return '<div class="banner warn" style="margin:10px 0">🗺 <b>No run map linked for this field.</b> '+(RUNMAP?'Draw its runs in Land App and upload the map on the Admin page, or link its runs there by hand.':'Run maps haven’t been published yet — upload the Land App run map on the Admin page.')+'</div>';
+  var seqs=rmSeqs(k),taken=rmTaken(k,false),nx=rmNext(k,null,true),nids=nx&&nx.st?nx.st.ids:[],running={};
+  fieldProg(k).running.forEach(function(r){running[rid(r.run)]=1;});
+  var chip=function(st){var c=st.ids.some(function(i){return running[i];})?'run':st.ids.length&&st.ids.every(function(i){return taken.indexOf(i)>=0;})?'done':st.ids.some(function(i){return nids.indexOf(i)>=0;})?'nx':'';return '<span class="rmchip '+c+'">'+esc(st.t)+'</span>';};
+  var order=seqs.length?seqs.map(function(q){return '<div style="margin:3px 0"><b>'+esc(q.m||'Order')+'</b> '+q.steps.map(chip).join('<span class="muted"> → </span>')+'</div>';}).join('')
+    :'<div class="banner warn" style="margin:4px 0">This field’s runs are on the map but <b>no run order is linked</b> — add an “Order: 1,2,3…” label in Land App.</div>';
+  var n=Object.keys(F.runs).length;
+  return '<div class="card" style="margin:10px 0"><h3>Runs <span class="muted small" style="font-weight:400">'+n+' run'+(n===1?'':'s')+(F.dur&&F.dur.length?' · ⏱ '+esc(F.dur.join(' / ')):'')+(nids.length?' · next: <b>'+esc(nx.st.t)+'</b>':'')+'</span><span class="sp"></span>'+mapBtn(k,'','Full map')+'</h3><div class="pad">'
+    +order+(F.notes&&F.notes.length?'<div class="small" style="color:#6b4e00;margin-top:4px">⚠ '+F.notes.map(esc).join(' · ')+'</div>':'')
+    +'<div onclick="openMap('+jsq(k)+',\'\')" style="cursor:zoom-in;margin-top:8px;border:1px solid var(--bd);border-radius:8px;background:#2f3d24;overflow:hidden" title="tap to enlarge">'+rmSvg(F,taken,nids,running)+'</div>'
+    +'<div class="small muted" style="margin-top:4px">Tap the map to enlarge (satellite, your location, directions) · <span class="rmchip nx">yellow</span> next · <span class="rmchip run">blue</span> running · <span class="rmchip done">grey</span> done this round</div></div></div>';
+}
+function rmSvg(F,taken,nids,running){
+  var W=600,H=230,P=18,pts=[];Object.keys(F.runs).forEach(function(i){F.runs[i].p.forEach(function(p){pts.push(p);});});(F.ring||[]).forEach(function(p){pts.push(p);});
+  if(!pts.length)return '';
+  var lat0=pts.reduce(function(a,p){return a+p[1];},0)/pts.length,kx=Math.cos(lat0*Math.PI/180);
+  var xs=pts.map(function(p){return p[0]*kx;}),ys=pts.map(function(p){return p[1];});
+  var x0=Math.min.apply(null,xs),x1=Math.max.apply(null,xs),y0=Math.min.apply(null,ys),y1=Math.max.apply(null,ys);
+  var sc=Math.min((W-2*P)/((x1-x0)||1e-6),(H-2*P)/((y1-y0)||1e-6)),ox=(W-(x1-x0)*sc)/2,oy=(H-(y1-y0)*sc)/2;
+  var X=function(p){return (ox+(p[0]*kx-x0)*sc).toFixed(1);},Y=function(p){return (H-oy-(p[1]-y0)*sc).toFixed(1);};
+  var o='<svg viewBox="0 0 '+W+' '+H+'" width="100%" style="display:block" xmlns="http://www.w3.org/2000/svg">';
+  if(F.ring)o+='<polygon points="'+F.ring.map(function(p){return X(p)+','+Y(p);}).join(' ')+'" fill="rgba(255,255,255,.06)" stroke="#fff" stroke-width="1.5" stroke-dasharray="5 4"/>';
+  var lab='';
+  Object.keys(F.runs).forEach(function(id){var r=F.runs[id],col=running[id]?'#1e88e5':nids.indexOf(id)>=0?'#ffd600':taken.indexOf(id)>=0?'#9e9e9e':'#ffffff',w=nids.indexOf(id)>=0?5:3;
+    var d=r.p.map(function(p,i){return (i?'L':'M')+X(p)+' '+Y(p);}).join(' ');
+    o+='<path d="'+d+'" stroke="#000" stroke-opacity=".5" stroke-width="'+(w+2)+'" fill="none" stroke-linecap="round"/><path d="'+d+'" stroke="'+col+'" stroke-width="'+w+'" fill="none" stroke-linecap="round"/>';
+    var m=r.p.length===2?[(r.p[0][0]+r.p[1][0])/2,(r.p[0][1]+r.p[1][1])/2]:r.p[Math.floor(r.p.length/2)],t=id.replace(/#\d+$/,'');
+    lab+='<g><rect x="'+(X(m)-(6+t.length*3.4))+'" y="'+(Y(m)-8)+'" width="'+(12+t.length*6.8)+'" height="16" rx="3" fill="'+(nids.indexOf(id)>=0?'#ffd600':'rgba(0,0,0,.75)')+'"/><text x="'+X(m)+'" y="'+(+Y(m)+4)+'" text-anchor="middle" font-family="Inter,sans-serif" font-size="11" font-weight="700" fill="'+(nids.indexOf(id)>=0?'#222':'#fff')+'">'+esc(t)+'</text></g>';});
+  return o+lab+'</svg>';
+}
 function mapBtn(k,run,label){return rmField(k)?'<button class="btn o sm" onclick="event.stopPropagation();openMap('+jsq(k)+','+jsq(String(run==null?'':run))+')">🗺 '+(label||'Map')+'</button>':'';}
 
 /* ── the map (Leaflet, satellite) ─────────────────────────────────────── */
@@ -1674,6 +1716,10 @@ function closeMap(){if(_watch!=null){navigator.geolocation.clearWatch(_watch);_w
 /* ═══ ADMIN page — upload the Land App run-map export; it links each field and publishes it ═══ */
 var ADM=null; // {out, file, err, busy}
 var RM_VEG=/potato|carrot|parsnip|onion|shallot/i;
+// your linking is kept on this computer until it's published, so a refresh or a failed publish doesn't lose it
+function admKeep(){try{if(ADM&&ADM.out)localStorage.setItem('irr_adm',JSON.stringify({out:ADM.out,file:ADM.file,t:Date.now()}));}catch(e){}}
+function admForget(){try{localStorage.removeItem('irr_adm');}catch(e){}}
+function admDiscard(){if(!confirm('Throw away this unpublished upload and your links?'))return;admForget();ADM=null;render();}
 function liveVeg(){var sv=S.season;S.season=LIVE_YR;var L=fieldList();S.season=sv;return L;}   // the fields the app irrigates this season (FieldPlan veg in 2027 + any added)
 function admAfterBuild(out,geo){
   var vl=liveVeg(),veg={};vl.forEach(function(f){veg[key(f)]=f;});
@@ -1692,6 +1738,7 @@ var est=g.split(' · ')[0],nm=g.split(' · ')[1].replace(/\s*\(\d+ m away\)$/,''
 }
 function vAdmin(){
   if(!canConfigure())return '<div class="banner info">The Admin page is for supervisors, managers and the office.</div>';
+  if(!ADM){try{var kept=JSON.parse(localStorage.getItem('irr_adm')||'null');if(kept&&kept.out&&Date.now()-kept.t<14*864e5)ADM={out:kept.out,file:kept.file,restored:kept.t};}catch(e){}}
   var R=RUNMAP,cur=R?'<b>'+Object.keys(R.fields).length+'</b> fields with run maps · from <b>'+esc(R.src||'?')+'</b>'+(R.t?' · published '+new Date(R.t).toLocaleString('en-GB',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'')+(R.by?' by '+esc(first(nameOf(R.by))):'')+(RUNMAP_SRC==='live'?'':' <span class="muted">('+esc(RUNMAP_SRC)+')</span>'):'<span class="muted">No run maps published yet.</span>';
   var h='<div class="card"><h3>🗺 Run maps</h3><div class="pad small">'
     +'<div style="margin-bottom:8px">Live in the app: '+cur+'</div>'
@@ -1705,12 +1752,14 @@ function vAdmin(){
   var O=ADM.out,keys=Object.keys(O.fields),nr=keys.reduce(function(a,k){return a+Object.keys(O.fields[k].runs).length;},0);
   var vl=liveVeg(),miss=vl.filter(function(f){return !O.fields[key(f)];}).sort(function(a,b){return (a.estate+a.field)<(b.estate+b.field)?-1:1;});
   var fopts=miss.concat(vl.filter(function(f){return O.fields[key(f)];})).map(function(f){return '<option value="'+esc(f.field+' — '+f.estate)+'">'+(O.fields[key(f)]?'has runs':'no runs yet')+' · '+esc(crop(f))+'</option>';}).join('');
+  if(ADM.restored)h+='<div class="banner info">Carried on from your unpublished upload of <b>'+esc(ADM.file)+'</b> ('+new Date(ADM.restored).toLocaleString('en-GB',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})+') — your links are still here. <span class="lnk" onclick="admDiscard()">Throw it away</span></div>';
   h+='<div class="kpis"><div class="kpi"><div class="l">Fields linked</div><div class="v">'+keys.length+'</div><div class="s">'+nr+' runs</div></div>'
     +'<div class="kpi"><div class="l">To link by hand</div><div class="v" style="color:'+(O.unlinked.length?'var(--r2)':'var(--g1)')+'">'+O.unlinked.length+'</div><div class="s">groups of runs</div></div>'
     +'<div class="kpi"><div class="l">2027 veg with no runs</div><div class="v" style="color:'+(miss.length?'var(--r1)':'var(--g1)')+'">'+miss.length+'</div><div class="s">of '+vl.length+' veg fields</div></div></div>'
     +'<div class="banner info">Only this season’s vegetable fields are brought through — left out '+(O.skip||[]).length+' linked fields and '+(O.skipU||0)+' groups on FieldPlan boundaries that aren’t veg in '+LIVE_YR+'.</div>'
     +'<datalist id="admFs">'+fopts+'</datalist>'
     +'<div class="card"><h3>Publish <span class="muted small" style="font-weight:400">'+esc(ADM.file)+'</span><span class="sp"></span><button class="btn" onclick="admPublish()"'+(ADM.pub?' disabled':'')+'>'+(ADM.pub?'Publishing…':'✓ Publish to the app')+'</button></h3>'
+    +(ADM.perr?'<div class="banner err" style="margin:10px 14px"><b>Not published:</b> '+esc(ADM.perr)+'<br>Your links are kept — fix that and press Publish again.</div>':'')
     +'<div class="pad small muted">Groups left unlinked aren’t published — link them first or leave them out. Publishing replaces the run maps everyone sees.</div></div>';
   var row=function(u,i){var ids=u.runs.map(function(r){return r.id;}).join(', ');
     return '<tr><td><b>'+esc(u.geo||'not on a FieldPlan boundary')+'</b>'+(u.near?'<div class="small muted">nearest: '+esc(u.near)+'</div>':'')+'<div class="muted small">runs '+esc(ids||'—')+'</div>'+(u.seqs.some(function(s){return !s.auto;})?'<div class="sub">'+esc(u.seqs.filter(function(s){return !s.auto;}).map(function(s){return (s.m?s.m+': ':'')+s.steps.map(function(x){return x.t;}).join(',');}).join(' · '))+'</div>':'')+'</td>'
@@ -1740,14 +1789,14 @@ async function admUpload(inp){
     if(!RUNMAP)await loadRunMap();
     var vk={};liveVeg().forEach(function(f){vk[key(f)]=1;});
     var out=rmBuild(await z[ns[0]](),await z[nd](),geo,rmMatcher(FP.F,key,function(k){return !!vk[k];}),RUNMAP);
-    admAfterBuild(out,geo);out.src=file.name;ADM={out:out,file:file.name};
+    admAfterBuild(out,geo);out.src=file.name;ADM={out:out,file:file.name};admKeep();
   }catch(e){ADM={err:'Couldn’t read '+file.name+': '+e.message,file:file.name};}
   inp.value='';render();
 }
 function admKeyFromText(v){var f=FP.F.filter(function(x){return x.field+' — '+x.estate===v;})[0];return f?key(f):null;}
 function admLink(i){var O=ADM.out,u=O.unlinked[i],k=admKeyFromText(document.getElementById('admU'+i).value);if(!k){toast('Pick a field from the list');return;}
-  u.how='by hand';rmAdd(O,k,u);O.links.push({c:u.c,ids:u.sig,k:k});O.unlinked.splice(i,1);toast('Linked to '+fName(k));render();}
-function admIgnore(i){var O=ADM.out,u=O.unlinked[i];O.links.push({c:u.c,ids:u.sig,k:'-'});O.unlinked.splice(i,1);render();}
+  u.how='by hand';rmAdd(O,k,u);O.links.push({c:u.c,ids:u.sig,k:k});O.unlinked.splice(i,1);admKeep();toast('Linked to '+fName(k));render();}
+function admIgnore(i){var O=ADM.out,u=O.unlinked[i];O.links.push({c:u.c,ids:u.sig,k:'-'});O.unlinked.splice(i,1);admKeep();render();}
 function admMap(i){var u=ADM.out.unlinked[i],runs={};u.runs.forEach(function(r){runs[r.id]=r;});openMap(null,'',{seqs:u.seqs,runs:runs,dur:u.dur,notes:u.notes,ring:u.ring,geo:u.geo},u.geo||'Unlinked runs');}
 function admMapK(k){openMap(k,'',ADM.out.fields[k]);}
 function admMove(k){
@@ -1757,18 +1806,18 @@ function admMoveGo(k){var O=ADM.out,to=admKeyFromText(document.getElementById('a
   var item={seqs:F.seqs,runs:Object.keys(F.runs).map(function(id){return {id:id.replace(/#\d+$/,''),note:F.runs[id].note,p:F.runs[id].p};}),dur:F.dur,notes:F.notes,ring:F.ring,geo:F.geo,how:'by hand',c:F.parts[0].c,sig:F.parts[0].sig};
   rmAdd(O,to,item);O.fields[to].parts=F.parts;
   O.links=O.links.filter(function(l){return !F.parts.some(function(p){return p.sig===l.ids&&l.c[0]===p.c[0]&&l.c[1]===p.c[1];});});
-  F.parts.forEach(function(p){O.links.push({c:p.c,ids:p.sig,k:to});});closeModal();toast('Moved to '+fName(to));render();}
+  F.parts.forEach(function(p){O.links.push({c:p.c,ids:p.sig,k:to});});admKeep();closeModal();toast('Moved to '+fName(to));render();}
 async function admPublish(){
   var u=user();if(!u){signIn();return;}var O=ADM.out;
-  if(O.unlinked.length&&!confirm(O.unlinked.length+' group(s) of runs are still unlinked and won’t be published. Publish the rest now?'))return;
+  if(O.unlinked.length&&!confirm('Publish the '+Object.keys(O.fields).length+' linked fields now?\n\n'+O.unlinked.length+' group(s) are still unlinked — they’re simply left out (fine for ones you don’t need). You can link more and publish again any time.'))return;
   var data={v:1,src:O.src,fields:O.fields,links:O.links,stats:O.stats};ADM.pub=1;render();
   try{var r=await irrFetch('irr-runs',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({emp:u.emp,data:data})});
     var o={};try{o=await r.json();}catch(e){}
     if(r.status===404||(!r.ok&&!o.error))throw new Error('the relay has no run-map route yet — deploy relay v9.3');
     if(!r.ok||!o.ok)throw new Error(o.error||('relay error '+r.status));
     data.t=o.t;data.by=u.emp;RUNMAP=data;RUNMAP_SRC='live';try{localStorage.setItem('irr_runmap',JSON.stringify(data));}catch(e){}
-    ADM.pub=0;toast('Published ✓ — '+o.fields+' fields');ADM=null;
-  }catch(e){ADM.pub=0;toast('Not published: '+e.message);}
+    ADM.pub=0;toast('Published ✓ — '+o.fields+' fields');ADM=null;admForget();
+  }catch(e){ADM.pub=0;ADM.perr=e.message;toast('Not published — see the message on the page');}
   render();
 }
 
