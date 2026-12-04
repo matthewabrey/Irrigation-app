@@ -1502,29 +1502,36 @@ function rmBuild(shpBuf, dbfBuf, geo, toKey, prev) {
   const runs = [], orders = [], durs = [], notes = [];
   shapes.forEach((pts, i) => {
     if (!pts.length) return; const L = lab(rows[i] || {});
-    const o = rmOrder(L); if (o) { o.seqs.forEach(s => orders.push({ m: s.m, steps: s.steps, ids: new Set(s.steps.flatMap(x => x.ids)), pt: pts[0], dur: o.dur, txt: L })); return; }
+    const o = rmOrder(L); if (o) { o.seqs.forEach(s => orders.push({ m: s.m, steps: s.steps, ids: new Set(s.steps.flatMap(x => x.ids)), pt: rmMid(pts), dur: o.dur, txt: L })); return; }
     const r = rmRunLabel(L); if (r && pts.length > 1) { runs.push({ id: r.id, note: r.note, pts: pts.map(rpt), mid: rmMid(pts) }); return; }
-    const d = rmDur(L); if (d) { durs.push({ txt: d.txt, pt: pts[0], extra: L.replace(d.raw, '').replace(/\s+/g, ' ').trim() }); return; }
+    const d = rmDur(L); if (d) { durs.push({ txt: d.txt, pt: rmMid(pts), extra: L.replace(d.raw, '').replace(/\s+/g, ' ').trim() }); return; }
     const t = L.replace(/\s+/g, ' ').trim(); if (t && !/^new text/i.test(t)) notes.push({ t, pt: pts[0] });
   });
-  // 1) each run goes to the nearest order list that names its number (each list takes each number once)
+  // FieldPlan boundaries — used to keep each field's runs with that field's order label
+  const polys = []; Object.keys(geo || {}).forEach(est => (geo[est] || []).forEach(f => (f.rings || []).forEach(ring => { if (ring.length < 3) return; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; ring.forEach(p => { x0 = Math.min(x0, p[0]); y0 = Math.min(y0, p[1]); x1 = Math.max(x1, p[0]); y1 = Math.max(y1, p[1]); }); polys.push({ est, name: f.name, ring, bb: [x0, y0, x1, y1], crops: f.crops || {} }); })));
+  const polyAt = pt => polys.filter(P => pt[0] >= P.bb[0] && pt[0] <= P.bb[2] && pt[1] >= P.bb[1] && pt[1] <= P.bb[3] && rmInRing(pt, P.ring));
+  // a run is "in" the field its middle sits in (else the one most of its points sit in); a label is in the field under it
+  const runIn = ru => { const a = polyAt(ru.mid); if (a.length) return new Set(a); const c = new Map(); ru.pts.forEach(p => polyAt(p).forEach(P => c.set(P, (c.get(P) || 0) + 1))); let b = 0, bp = null; c.forEach((n, P) => { if (n > b) { b = n; bp = P; } }); return new Set(bp ? [bp] : []); };
+  const away = (A, B) => !!(A && B && A.size && B.size && ![...A].some(P => B.has(P)));   // both on boundaries, but different fields
+  runs.forEach(ru => { ru.in = runIn(ru); }); orders.forEach(o => { o.in = new Set(polyAt(o.pt)); }); durs.forEach(d => { d.in = new Set(polyAt(d.pt)); });
+  // 1) each run goes to the order list in its own field that names its number (each list takes each number once);
+  //    a list in a different field is a last resort — so a neighbour's run 4 can't take this field's 4
   const pairs = [];
-  runs.forEach((ru, ri) => orders.forEach((o, oi) => { const base = ru.id.split('.')[0]; if (o.ids.has(ru.id) || o.ids.has(base)) { const d = rmMetres(ru.mid, o.pt); if (d < 1500) pairs.push([d, ri, oi]); } }));
+  runs.forEach((ru, ri) => orders.forEach((o, oi) => { const base = ru.id.split('.')[0]; if (o.ids.has(ru.id) || o.ids.has(base)) { const d = rmMetres(ru.mid, o.pt); if (d < 1500) pairs.push([d + (away(ru.in, o.in) ? 1e5 : 0), ri, oi]); } }));
   pairs.sort((a, b) => a[0] - b[0]);
-  const used = new Set(), got = new Set(), groups = orders.map(o => ({ seqs: [{ m: o.m, steps: o.steps }], runs: [], pt: o.pt, dur: o.dur ? [o.dur] : [], notes: [] }));
-  for (const [d, ri, oi] of pairs) { const k = oi + '|' + runs[ri].id; if (got.has(ri) || used.has(k)) continue; used.add(k); got.add(ri); groups[oi].runs.push(runs[ri]); }
+  const used = new Set(), got = new Set(), groups = orders.map(o => ({ seqs: [{ m: o.m, steps: o.steps }], runs: [], pt: o.pt, in: o.in, dur: o.dur ? [o.dur] : [], notes: [] }));
+  for (const [d, ri, oi] of pairs) { const k = oi + '|' + runs[ri].id; if (got.has(ri) || used.has(k)) continue; if (d >= 1e5 && runs[ri].in.size && orders.some(o => o.in.size && !away(runs[ri].in, o.in))) continue; used.add(k); got.add(ri); groups[oi].runs.push(runs[ri]); }
   // 2) runs with no order list: cluster neighbours (≤300 m, no repeated numbers) — order = run numbers ascending
   const left = runs.filter((_, i) => !got.has(i)), cl = [];
-  left.forEach(ru => { let best = null, bd = 300; cl.forEach(c => { if (c.runs.some(x => x.id === ru.id)) return; c.runs.forEach(x => { const d = rmMetres(x.mid, ru.mid); if (d < bd) { bd = d; best = c; } }); }); if (best) best.runs.push(ru); else cl.push({ runs: [ru] }); });
+  left.forEach(ru => { let best = null, bd = 300; cl.forEach(c => { if (c.runs.some(x => x.id === ru.id) || c.runs.some(x => away(x.in, ru.in))) return; c.runs.forEach(x => { const d = rmMetres(x.mid, ru.mid); if (d < bd) { bd = d; best = c; } }); }); if (best) best.runs.push(ru); else cl.push({ runs: [ru] }); });
   cl.forEach(c => { const ids = [...new Set(c.runs.map(r => r.id))].sort((a, b) => parseFloat(a) - parseFloat(b) || (a < b ? -1 : 1)); groups.push({ seqs: [{ m: '', steps: ids.map(i => ({ t: i, ids: [i] })), auto: 1 }], runs: c.runs, pt: c.runs[0].mid, dur: [], notes: [] }); });
   const groupC = g => g.runs.length ? [g.runs.reduce((a, r) => a + r.mid[0], 0) / g.runs.length, g.runs.reduce((a, r) => a + r.mid[1], 0) / g.runs.length] : g.pt;
   // 3) time labels and notes go to the nearest group
   const near = (pt, max) => { let b = null, bd = max; groups.forEach(g => { const pts = [g.pt, ...g.runs.map(r => r.mid)]; pts.forEach(p => { const d = rmMetres(p, pt); if (d < bd) { bd = d; b = g; } }); }); return b; };
-  durs.forEach(d => { const g = near(d.pt, 600); if (g && !g.dur.includes(d.txt)) g.dur.push(d.txt + (d.extra ? ' (' + d.extra + ')' : '')); });
+  const nearIn = (pt, max, inn) => { let b = null, bd = max; groups.forEach(g => { const gi = g.in && g.in.size ? g.in : new Set(g.runs.flatMap(r => [...r.in])); const pen = away(inn, gi) ? 1e4 : 0; [g.pt, ...g.runs.map(r => r.mid)].forEach(p => { const d = rmMetres(p, pt) + pen; if (d < bd) { bd = d; b = g; } }); }); return b; };
+  durs.forEach(d => { const g = nearIn(d.pt, 600, d.in); if (g && !g.dur.includes(d.txt)) g.dur.push(d.txt + (d.extra ? ' (' + d.extra + ')' : '')); });
   notes.forEach(n => { const g = near(n.pt, 300); if (g) g.notes.push(n.t); });
   // 4) which field? the FieldPlan boundary most of the group's runs sit in (else the nearest within 60 m)
-  const polys = []; Object.keys(geo || {}).forEach(est => (geo[est] || []).forEach(f => (f.rings || []).forEach(ring => { if (ring.length < 3) return; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; ring.forEach(p => { x0 = Math.min(x0, p[0]); y0 = Math.min(y0, p[1]); x1 = Math.max(x1, p[0]); y1 = Math.max(y1, p[1]); }); polys.push({ est, name: f.name, ring, bb: [x0, y0, x1, y1], crops: f.crops || {} }); })));
-  const polyAt = pt => polys.filter(P => pt[0] >= P.bb[0] && pt[0] <= P.bb[2] && pt[1] >= P.bb[1] && pt[1] <= P.bb[3] && rmInRing(pt, P.ring));
   const links = (prev && prev.links) || [];
   const sig = g => [...new Set(g.runs.map(r => r.id))].sort().join(',');
   const out = { v: 1, fields: {}, unlinked: [], links: [], stats: { lines: shapes.length, runs: runs.length, orders: orders.length, groups: groups.length } };
