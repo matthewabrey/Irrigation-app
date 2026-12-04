@@ -201,7 +201,7 @@ table.sheet th.tday{background:#fdf1e2;color:var(--tx)}
 
 <script>
 /* ═══════════════════════════════════════════════════════════════════════════
-   ABREYS IRRIGATION — v1.9 (04/12/26): Admin keeps your links until published + clear publish errors; v1.8 (04/12/26): field sheet Runs card (order + tap-to-enlarge map, or ‘no run map linked’); v1.7 (01/12/26): Supervisor in-progress shows who/when/next, ✓ Done, idle rounds drop off; v1.6 (23/11/26): Admin brings through 2027 veg fields only + lists veg fields with no runs; v1.5 own irrigation-relay; v1.4 run maps (Admin upload → map + next run for staff and supervisors); v1.3 priority sort on the Sort button — irrigation.abreys.app
+   ABREYS IRRIGATION — v2.0 (04/12/26): groups on one field are put together as one map (Part A / Part B, runs B1…), linked together on Admin with tick boxes; v1.9 Admin keeps links; v1.8 (04/12/26): field sheet Runs card (order + tap-to-enlarge map, or ‘no run map linked’); v1.7 (01/12/26): Supervisor in-progress shows who/when/next, ✓ Done, idle rounds drop off; v1.6 (23/11/26): Admin brings through 2027 veg fields only + lists veg fields with no runs; v1.5 own irrigation-relay; v1.4 run maps (Admin upload → map + next run for staff and supervisors); v1.3 priority sort on the Sort button — irrigation.abreys.app
    Masters (re-read every load, never copied): FieldPlan.html (fields, estates,
    zones, cropping, water rates, isOurs/zone rules) and Omnia via the relay
    (varieties, onion types, working areas, field names).
@@ -1545,13 +1545,23 @@ function rmBuild(shpBuf, dbfBuf, geo, toKey, prev) {
   });
   return out;
 }
+// Put a group of runs onto a field. When a field gets runs from two map groups that use the same
+// run numbers (e.g. Larkshall 4 and 5 drawn separately, both with runs 1-6), they're kept as one map:
+// the first group becomes "Part A" and the next "Part B" with its runs called B1, B2… so every run is unique.
 function rmAdd(out, key, item) {
   const F = out.fields[key] || (out.fields[key] = { seqs: [], runs: {}, dur: [], notes: [], ring: null, geo: '', how: '', parts: [] });
-  const ren = {};
-  item.runs.forEach(r => { let id = r.id; if (F.runs[id]) { let n = 2; while (F.runs[id + '#' + n]) n++; ren[r.id] = id + '#' + n; id = ren[r.id]; } F.runs[id] = { p: r.p, note: r.note || '' }; });
-  item.seqs.forEach(s => F.seqs.push({ m: s.m, auto: s.auto || 0, steps: s.steps.map(st => ({ t: st.t, ids: st.ids.map(i => ren[i] || i) })) }));
+  const ren = {}, clash = item.runs.some(r => F.runs[r.id]);
+  let pre = '';
+  if (clash) {
+    let n = 1; while (Object.keys(F.runs).some(id => id.startsWith(String.fromCharCode(97 + n)) && /^[a-z]\d/.test(id))) n++;
+    pre = String.fromCharCode(97 + n);                                  // b, c, …
+    F.seqs.forEach(q => { if (!q.m) q.m = 'Part A'; });
+  }
+  item.runs.forEach(r => { let id = pre ? pre + r.id : r.id; while (F.runs[id]) id += "'"; ren[r.id] = id; F.runs[id] = { p: r.p, note: r.note || '' }; });
+  const up = i => (ren[i] || i), lab = st => pre && st.ids.length ? st.ids.map(i => up(i).toUpperCase()).join('+') + (st.t.replace(/[\d\s+\/&.a-z]*$/i, '') ? '' : '') : st.t;
+  item.seqs.forEach(q => F.seqs.push({ m: q.m || (pre ? 'Part ' + pre.toUpperCase() : ''), auto: q.auto || 0, steps: q.steps.map(st => ({ t: lab(st), ids: st.ids.map(up) })) }));
   // an automatic (no order label) list joining a field that has a real order is dropped if it adds nothing
-  if (F.seqs.some(s => !s.auto)) F.seqs = F.seqs.filter(s => !s.auto || s.steps.some(st => st.ids.some(i => !F.seqs.some(o => !o.auto && o.steps.some(x => x.ids.includes(i))))));
+  if (F.seqs.some(q => !q.auto)) F.seqs = F.seqs.filter(q => !q.auto || q.steps.some(st => st.ids.some(i => !F.seqs.some(o => !o.auto && o.steps.some(x => x.ids.includes(i))))));
   item.dur.forEach(d => { if (!F.dur.includes(d)) F.dur.push(d); });
   item.notes.forEach(n => { if (!F.notes.includes(n)) F.notes.push(n); });
   if (!F.ring && item.ring) F.ring = item.ring;
@@ -1653,7 +1663,7 @@ function rmSvg(F,taken,nids,running){
   Object.keys(F.runs).forEach(function(id){var r=F.runs[id],col=running[id]?'#1e88e5':nids.indexOf(id)>=0?'#ffd600':taken.indexOf(id)>=0?'#9e9e9e':'#ffffff',w=nids.indexOf(id)>=0?5:3;
     var d=r.p.map(function(p,i){return (i?'L':'M')+X(p)+' '+Y(p);}).join(' ');
     o+='<path d="'+d+'" stroke="#000" stroke-opacity=".5" stroke-width="'+(w+2)+'" fill="none" stroke-linecap="round"/><path d="'+d+'" stroke="'+col+'" stroke-width="'+w+'" fill="none" stroke-linecap="round"/>';
-    var m=r.p.length===2?[(r.p[0][0]+r.p[1][0])/2,(r.p[0][1]+r.p[1][1])/2]:r.p[Math.floor(r.p.length/2)],t=id.replace(/#\d+$/,'');
+    var m=r.p.length===2?[(r.p[0][0]+r.p[1][0])/2,(r.p[0][1]+r.p[1][1])/2]:r.p[Math.floor(r.p.length/2)],t=id.replace(/#\d+$/,'').replace(/'/g,'').toUpperCase();
     lab+='<g><rect x="'+(X(m)-(6+t.length*3.4))+'" y="'+(Y(m)-8)+'" width="'+(12+t.length*6.8)+'" height="16" rx="3" fill="'+(nids.indexOf(id)>=0?'#ffd600':'rgba(0,0,0,.75)')+'"/><text x="'+X(m)+'" y="'+(+Y(m)+4)+'" text-anchor="middle" font-family="Inter,sans-serif" font-size="11" font-weight="700" fill="'+(nids.indexOf(id)>=0?'#222':'#fff')+'">'+esc(t)+'</text></g>';});
   return o+lab+'</svg>';
 }
@@ -1697,7 +1707,7 @@ function openMap(k,hi,data,title){
       var ln=L.polyline(ll,{color:'#000',weight:w+3,opacity:.45}).addTo(_map);L.polyline(ll,{color:col,weight:w,opacity:.95}).addTo(_map);
       L.circleMarker(ll[0],{radius:4,color:'#000',weight:1,fillColor:col,fillOpacity:1}).addTo(_map);L.circleMarker(ll[ll.length-1],{radius:4,color:'#000',weight:1,fillColor:col,fillOpacity:1}).addTo(_map);
       var mid=ll[Math.floor(ll.length/2)];if(ll.length===2)mid=[(ll[0][0]+ll[1][0])/2,(ll[0][1]+ll[1][1])/2];
-      L.marker(mid,{icon:L.divIcon({className:'',html:'<div class="rmlab'+(id===hi?' hi':nextIds.indexOf(id)>=0?' nx':'')+'">'+esc(id.replace(/#\d+$/,''))+'</div>',iconSize:null})}).addTo(_map);
+      L.marker(mid,{icon:L.divIcon({className:'',html:'<div class="rmlab'+(id===hi?' hi':nextIds.indexOf(id)>=0?' nx':'')+'">'+esc(id.replace(/#\d+$/,'').replace(/'/g,'').toUpperCase())+'</div>',iconSize:null})}).addTo(_map);
       b.push(ln.getBounds());});
     var all=b.reduce(function(a,x){return a?a.extend(x):L.latLngBounds(x.getSouthWest(),x.getNorthEast());},null);
     if(hiRun){_map.fitBounds(all,{padding:[20,20]});}else if(all)_map.fitBounds(all,{padding:[20,20]});
@@ -1765,7 +1775,13 @@ function vAdmin(){
     return '<tr><td><b>'+esc(u.geo||'not on a FieldPlan boundary')+'</b>'+(u.near?'<div class="small muted">nearest: '+esc(u.near)+'</div>':'')+'<div class="muted small">runs '+esc(ids||'—')+'</div>'+(u.seqs.some(function(s){return !s.auto;})?'<div class="sub">'+esc(u.seqs.filter(function(s){return !s.auto;}).map(function(s){return (s.m?s.m+': ':'')+s.steps.map(function(x){return x.t;}).join(',');}).join(' · '))+'</div>':'')+'</td>'
       +'<td><button class="btn o sm" onclick="admMap('+i+')">🗺 See</button></td>'
       +'<td>'+(u.sug?'<div class="small" style="color:var(--g1);font-weight:600">suggested: '+esc(fName(u.sug))+' ('+(u.sugN?'similar name':u.sugD?u.sugD+' m away':'runs inside it')+')</div>':'')+'<input list="admFs" id="admU'+i+'" value="'+(u.sug?esc(fName(u.sug)+' — '+fEst(u.sug)):'')+'" placeholder="link to field…" style="min-width:210px;padding:6px;border:1px solid var(--bd2);border-radius:6px"> <button class="btn sm" onclick="admLink('+i+')">Link</button> <button class="btn o sm" onclick="admIgnore('+i+')" title="leave out of the app">Leave out</button></td></tr>';};
-  var withS=[],noS=[];O.unlinked.forEach(function(u,i){(u.sug?withS:noS).push(row(u,i));});
+  var withS=[],noS=[],bySug={},sugOrder=[];
+  O.unlinked.forEach(function(u,i){if(u.sug){if(!bySug[u.sug]){bySug[u.sug]=[];sugOrder.push(u.sug);}bySug[u.sug].push(i);}else noS.push(row(u,i));});
+  sugOrder.forEach(function(k){var ix=bySug[k];if(ix.length===1){withS.push(row(O.unlinked[ix[0]],ix[0]));return;}
+    var L=ix.map(function(i){return O.unlinked[i];}),id='admG'+ix.join('_');
+    withS.push('<tr><td><b>'+ix.length+' groups of runs for one field</b> <span class="muted small">untick any that aren’t this field</span>'+L.map(function(u,j){return '<div class="small"><label><input type="checkbox" class="admGc" data-i="'+ix[j]+'" checked> '+esc(u.geo||u.near||'not on a FieldPlan boundary')+' · runs '+esc(u.runs.map(function(r){return r.id;}).join(', '))+'</label> <span class="lnk" onclick="admMap('+ix[j]+')">see</span></div>';}).join('')+'</td>'
+      +'<td><button class="btn o sm" onclick="admMapMany(admTicked(['+ix.join(',')+']),'+jsq(k)+')">🗺 See together</button></td>'
+      +'<td><div class="small" style="color:var(--g1);font-weight:600">suggested: '+esc(fName(k))+' — they’ll be put together as one map</div><input list="admFs" id="'+id+'" value="'+esc(fName(k)+' — '+fEst(k))+'" style="min-width:210px;padding:6px;border:1px solid var(--bd2);border-radius:6px"> <button class="btn sm" onclick="admLinkMany(admTicked(['+ix.join(',')+']),\''+id+'\')">Link ticked together</button></td></tr>');});
   var thead='<table><thead><tr><th>Where</th><th></th><th>Field</th></tr></thead><tbody>';
   if(O.unlinked.length)h+='<div class="card"><h3>To link by hand <span class="muted small" style="font-weight:400">'+withS.length+' look like a '+LIVE_YR+' veg field — check with 🗺 See, then Link</span></h3><div class="tw" style="max-height:60vh">'+(withS.length?thead+withS.join('')+'</tbody></table>':'<div class="pad small muted">None matched a veg field.</div>')+'</div>'
     +(noS.length?'<details class="pad small"><summary style="cursor:pointer"><b>'+noS.length+' other groups</b> not on or near a '+LIVE_YR+' veg field — probably not needed; open to check</summary><div class="tw" style="max-height:60vh;margin-top:8px">'+thead+noS.join('')+'</tbody></table></div></details>':'')+'</div>';
@@ -1796,6 +1812,11 @@ async function admUpload(inp){
 function admKeyFromText(v){var f=FP.F.filter(function(x){return x.field+' — '+x.estate===v;})[0];return f?key(f):null;}
 function admLink(i){var O=ADM.out,u=O.unlinked[i],k=admKeyFromText(document.getElementById('admU'+i).value);if(!k){toast('Pick a field from the list');return;}
   u.how='by hand';rmAdd(O,k,u);O.links.push({c:u.c,ids:u.sig,k:k});O.unlinked.splice(i,1);admKeep();toast('Linked to '+fName(k));render();}
+function admTicked(ix){return ix.filter(function(i){var c=document.querySelector('.admGc[data-i="'+i+'"]');return !c||c.checked;});}
+function admLinkMany(ix,inputId){if(!ix.length){toast('Tick at least one group');return;}var O=ADM.out,k=admKeyFromText(document.getElementById(inputId).value);if(!k){toast('Pick a field from the list');return;}
+  ix.slice().sort(function(a,b){return a-b;}).map(function(i){return O.unlinked[i];}).forEach(function(u){u.how='by hand';rmAdd(O,k,u);O.links.push({c:u.c,ids:u.sig,k:k});});
+  ix.slice().sort(function(a,b){return b-a;}).forEach(function(i){O.unlinked.splice(i,1);});admKeep();toast(ix.length+' groups put together on '+fName(k));render();}
+function admMapMany(ix,k){var tmp={fields:{}};ix.forEach(function(i){var u=JSON.parse(JSON.stringify(ADM.out.unlinked[i]));rmAdd(tmp,'x',u);});openMap(null,'',tmp.fields.x,fName(k)+' (together)');}
 function admIgnore(i){var O=ADM.out,u=O.unlinked[i];O.links.push({c:u.c,ids:u.sig,k:'-'});O.unlinked.splice(i,1);admKeep();render();}
 function admMap(i){var u=ADM.out.unlinked[i],runs={};u.runs.forEach(function(r){runs[r.id]=r;});openMap(null,'',{seqs:u.seqs,runs:runs,dur:u.dur,notes:u.notes,ring:u.ring,geo:u.geo},u.geo||'Unlinked runs');}
 function admMapK(k){openMap(k,'',ADM.out.fields[k]);}
