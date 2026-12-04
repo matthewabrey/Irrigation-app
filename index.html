@@ -1160,12 +1160,41 @@ function startSet(o){
     markField(f);
   }
   var ms=machState(o.m);if(ms.cur&&!ms.cur.end&&(!ms.cur.f||ms.cur.f>s)){ms.cur.end=s;opPut(ms.cur);} // machine moved off its last run early
-  opPut({id:newId(),t:'set',m:o.m,k:o.k,run:rid(o.run)||'1',s:s,f:o.f,spd:o.spd||'',ang:o.ang||'',mm:+o.mm||0,emp:o.emp||(u?u.emp:''),by:u?u.emp:'',pid:pid,plan:o.plan||''});
+  var set={id:newId(),t:'set',m:o.m,k:o.k,run:rid(o.run)||'1',s:s,f:o.f,spd:o.spd||'',ang:o.ang||'',mm:+o.mm||0,emp:o.emp||(u?u.emp:''),by:u?u.emp:'',pid:pid,plan:o.plan||''};
+  opPut(set);
   if(o.plan){var pl=ops()[o.plan];if(pl){pl.done=1;opPut(pl);}}
+  autoNext(set);
   opsCommit();toast('Started '+((mach(o.m)||{}).n||'machine')+' on '+f.field+' run '+(o.run||1));return true;
 }
+// The next move is assumed: the same machine goes on to the field's next run (from the run order), moved by the same
+// person, at this run's finish time. It shows on that person's moves in finish-time order; the supervisor can change it.
+function runAfter(k,run){
+  if(rmSeqs(k).length){var n=rmNext(k,run,true);if(!n||n.end||!n.st)return null;var t=rmTaken(k,true);
+    for(var i=0;i<n.st.ids.length;i++)if(t.indexOf(n.st.ids[i])<0)return n.st.ids[i];return null;}
+  var N=runsOf(k);if(!N)return null;var tk=rmTaken(k,true);for(var r=1;r<=N;r++)if(tk.indexOf(String(r))<0)return String(r);return null;
+}
+function autoNext(set,again){
+  var redo=[];
+  opList('plan').forEach(function(p){if(!p.auto||p.done)return;
+    if(p.m===set.m){p.x=1;opPut(p);}                                                           // an older guess for this machine
+    else if(p.k===set.k&&rid(p.run)===rid(set.run)){p.x=1;opPut(p);redo.push(p.m);}});         // another machine was going to this run — it gets a new guess
+  if(!opList('plan').some(function(p){return !p.done&&p.m===set.m&&p.d>=today();})){          // unless the supervisor already has its next move
+    var nx=runAfter(set.k,set.run);                                                            // none after the last run on its list
+    if(nx&&set.f)opPut({id:'a_'+set.id,t:'plan',auto:1,by:'auto',m:set.m,k:set.k,run:nx,emp:set.emp,at:set.f.slice(11,16),d:set.f.slice(0,10),mm:set.mm||0});
+  }
+  if(!again)redo.forEach(function(m){var c=machState(m).cur;if(c)autoNext(c,1);});
+}
+// machines already running when this came in (or started on another phone) get their assumed next move too
+function ensureAuto(){
+  if(PREVIEW||is26()||!user())return;var n=0,O=ops();
+  machines().forEach(function(m){var st=machState(m.id),c=st.cur;if(!c||!st.running||O['a_'+c.id])return;
+    if(opList('plan').some(function(p){return !p.done&&p.m===m.id&&p.d>=today();}))return;
+    var before=Object.keys(O).length;autoNext(c,1);if(Object.keys(O).length>before)n++;});
+  if(n){persistShadow();schedSave();}
+}
 function fieldDone(k){var f=BYKEY[k];if(!f||!confirm('Mark this round on '+f.field+' as finished? It leaves Fields in progress; the next start begins a new round.'))return;rec(f).cd=fieldProg(k).pid;touch(f);}
-function stopMachine(id){var ms=machState(id);if(!ms.cur)return;if(!confirm('Mark '+((mach(id)||{}).n||'machine')+' as finished / stopped now?'))return;ms.cur.end=nowDT();opPut(ms.cur);opsCommit();}
+function stopMachine(id){var ms=machState(id);if(!ms.cur)return;if(!confirm('Mark '+((mach(id)||{}).n||'machine')+' as finished / stopped now?'))return;ms.cur.end=nowDT();opPut(ms.cur);
+  opList('plan').forEach(function(p){if(p.auto&&!p.done&&p.m===id){p.d=ms.cur.end.slice(0,10);p.at=ms.cur.end.slice(11,16);opPut(p);}});opsCommit();}
 function delOp(id){var o=ops()[id];if(!o||!confirm('Delete this?'))return;o.x=1;opPut(o);opsCommit();closeModal();}
 
 /* ── start screen (staff) ─────────────────────────────────────────────── */
@@ -1240,7 +1269,8 @@ function plSave(id){
   if(!g('plM')||!g('plK')){toast('Pick a machine and a field');return;}
   var n=parseInt(g('plN'));if(n>0&&n!==runsOf(g('plK'))){cfg().runs[g('plK')]=n;PEND.cfg=++SEQ;}
   var u=user(),o=id?ops()[id]:{id:newId(),t:'plan',by:u?u.emp:''};
-  o.m=g('plM');o.k=g('plK');o.run=rid(g('plR'))||'1';o.emp=g('plE');o.at=g('plAt');o.mm=+g('plMm')||0;o.d=g('plD');
+  o.m=g('plM');o.k=g('plK');o.run=rid(g('plR'))||'1';o.emp=g('plE');o.at=g('plAt');o.mm=+g('plMm')||0;o.d=g('plD');o.auto=0;
+  opList('plan').forEach(function(p){if(p.auto&&!p.done&&p.id!==o.id&&(p.m===o.m||(p.k===o.k&&rid(p.run)===o.run))){p.x=1;opPut(p);}});
   opPut(o);opsCommit();closeModal();
 }
 
@@ -1293,7 +1323,7 @@ function vSup(){
   var plrows=plans.map(function(p){var m=mach(p.m),st=machState(p.m);
     return '<tr><td class="n"><b>'+esc(p.at)+'</b>'+(p.d!==T?'<div class="muted small">'+dm(p.d)+'</div>':'')+'</td><td>'+esc(nameOf(p.emp))+'</td><td>'+esc(m?m.n:'?')+'</td>'
       +'<td class="small">'+(st.cur?esc(fName(st.cur.k))+' r'+st.cur.run+' <span class="muted">(in '+tShow(st.inAt)+')</span>':'<span class="muted">idle</span>')+'</td>'
-      +'<td>→ <b>'+esc(fName(p.k))+'</b> run '+p.run+(p.mm?' · '+p.mm+'mm':'')+'</td><td style="white-space:nowrap">'+mapBtn(p.k,p.run,'')+' <button class="btn o sm" onclick="openPlan({id:'+jsq(p.id)+'})">edit</button></td></tr>';}).join('');
+      +'<td>→ <b>'+esc(fName(p.k))+'</b> run '+p.run+(p.mm?' · '+p.mm+'mm':'')+(p.auto?' <span class="badge c6" title="assumed: same machine, next run, same person — edit to change">auto</span>':'')+'</td><td style="white-space:nowrap">'+mapBtn(p.k,p.run,'')+' <button class="btn o sm" onclick="openPlan({id:'+jsq(p.id)+'})">edit</button></td></tr>';}).join('');
   return '<div class="filters"><select onchange="S.supEst=this.value;render()"><option value="ALL"'+(sel==='ALL'?' selected':'')+'>All estates</option>'+ests.map(function(e){return '<option'+(e===sel?' selected':'')+'>'+esc(e)+'</option>';}).join('')+'</select>'
     +'<button class="btn sm" onclick="openPlan({est:S.supEst===\'ALL\'?\'\':S.supEst})">+ Plan a move</button><button class="btn o sm" onclick="pull()">↻ Refresh</button></div>'
     +'<div class="kpis"><div class="kpi"><div class="l">Running</div><div class="v">'+nRun+'</div><div class="s">of '+M.length+' machines</div></div>'
@@ -1321,7 +1351,7 @@ function vStaff(){
       +'<div class="small muted">'+(st.cur?'now on '+esc(fName(st.cur.k))+' run '+st.cur.run+(st.running?' · finishes '+tShow(st.inAt):' · finished '+tShow(st.inAt)):'not running')+'</div></div></div>'
       +'<div style="font-size:17px;margin:8px 0">Move to <b>'+esc(f?f.field:p.k)+'</b> · run <b>'+esc(p.run)+'</b>'+(runsOf(p.k)?' of '+runsOf(p.k):'')+(p.mm?' · <b>'+p.mm+'mm</b>':'')+'</div>'
       +(rmField(p.k)?'<div style="display:flex;gap:8px;align-items:center;margin-bottom:8px;flex-wrap:wrap">'+mapBtn(p.k,p.run,'Map — where it goes')+'<span class="small" style="font-weight:600;color:var(--g1)">After this: '+esc(rmAfterTxt(p.k,p.run).replace(/^next: /,''))+'</span></div>':'')
-      +(p.d!==T?'<div class="small muted">planned for '+dm(p.d)+'</div>':'')
+      +(p.d!==T?'<div class="small muted">planned for '+dm(p.d)+'</div>':'')+(p.auto?'<div class="small muted" style="margin-bottom:6px">Next run on from your last start — your supervisor may change it.</div>':'')
       +'<button class="btn" style="width:100%;padding:14px;font-size:16px" onclick="openStart('+jsq(p.id)+')">▶ I’ve moved it — start</button>','var(--r3)');}).join('');
   var rn=running.map(function(x){var m=x[0],st=x[1],c=st.cur;
     return card('<div style="display:flex;align-items:center;gap:10px"><div style="flex:1"><b style="font-size:16px">'+esc(m.n)+'</b><div>'+esc(fName(c.k))+' · run '+c.run+(runsOf(c.k)?' of '+runsOf(c.k):'')+'</div>'
@@ -1864,6 +1894,7 @@ function go(v){S.view=v;saveUi();render();window.scrollTo(0,0);}
 function setSeason(y){S.season=y;ZMAP=null;S.st='';render();}
 function render(){
   if(!FP||!LOCAL)return;
+  try{ensureAuto();}catch(e){}
   var u=user();
   document.getElementById('who').textContent=u?u.name.split(' ')[0]:'Sign in';paintLive();
   document.getElementById('seasonSeg').innerHTML=[[LIVE_YR,LIVE_YR+' live'],['2026','2026 records']].map(function(x){return '<button class="'+(S.season===x[0]?'on':'')+'" onclick="setSeason(\''+x[0]+'\')">'+x[1]+'</button>';}).join('');
