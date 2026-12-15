@@ -161,6 +161,7 @@ td.sc.tday,table.sheet th.tday{box-shadow:inset 2px 0 0 var(--r2),inset -2px 0 0
 table.sheet th.tday{background:#fdf1e2;color:var(--tx)}
 .sc.pred{background:#fbe3e0;color:var(--r1);font-size:10px;font-weight:800;line-height:1.1}
 .sc.pred.gra{background:#f6c9c3;color:#8e1b12}
+.gunpick{display:flex;gap:6px;flex-wrap:wrap}.gunopt{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 6px 4px;border:2px solid var(--bd);border-radius:10px;background:#fff;cursor:pointer;font-size:12px;font-weight:700;color:var(--tx)}.gunopt.on{border-color:var(--g1);background:#eef6e4;box-shadow:0 0 0 2px var(--g1) inset}
 .shortm{font-size:10.5px;font-weight:800;color:#b3261e;line-height:1.2;margin-top:1px}
 .sc.probe{background:#dde9fb;color:#1f4f9c;font-size:10px;font-weight:800}
 .prsp{flex:none;cursor:pointer;display:inline-block;vertical-align:middle}
@@ -209,7 +210,7 @@ span.prsp.none{width:22px;text-align:center;color:var(--mu,#999)}
 
 <script>
 /* ═══════════════════════════════════════════════════════════════════════════
-   ABREYS IRRIGATION — v3.7 (15/12/26): move card shows where to pick the machine up and when the other person says it finishes; v3.6 (15/12/26): My moves — no repeat 'Machines you've started' cards (only machines with no next move); Stopped early on the move card; v3.5 (15/12/26): machines out on a field always appear in the picker, even if missing from the machine list; v3.4 (15/12/26): machine picker shows where each machine is (ready to move / running with finish time / idle); v3.3 (15/12/26): updates itself (checks for a new version every 5 min / on waking) and redraws as soon as the phone wakes; v3.2 (15/12/26): a machine past its finish time goes red — 'Finished 14:30 — you can move this now'; v3.1 (15/12/26): fields that start with 2+ machines — plan them together, warning if only one is planned; v3.0 (15/12/26): plan-a-move shows the field's run map (run to start in yellow); staff see what else is running on their estate and can take a move; v2.9 (15/12/26): run-map boundaries matched by crop too (Barn Breck ≠ Barn Breck Palgrave), warning when a field's parts are far apart; v2.8 (15/12/26): field areas shown in hectares (water totals stay in ac-in); v2.7 (15/12/26): probe graph zoom (+/−, double-tap, Ctrl+wheel, drag), days to show, full screen; v2.6 (15/12/26): probes linked by name switch to their IrriMAX graph (lines) automatically; v2.5 (15/12/26): probe fuel-gauge dial next to each field (tap = full IrriMAX graph); v2.4 (15/12/26): Find probes links each probe straight to its IrriMAX graph (full/refill lines); weather stations use their IrriMAX names; v2.3 (15/12/26): Weather tab (every IrriMAX station: last 48 h, then pick a station and days); v2.2 (15/12/26): Admin finds every probe automatically (by location / name) and matches pasted graph links in bulk; v2.1 (15/12/26): soil moisture probes (little graph + Probe day, via irrigation-probes worker) and Graham's weekly recs upload on Admin; v2.0 (04/12/26): groups on one field are put together as one map (Part A / Part B, runs B1…), linked together on Admin with tick boxes; v1.9 Admin keeps links; v1.8 (04/12/26): field sheet Runs card (order + tap-to-enlarge map, or ‘no run map linked’); v1.7 (01/12/26): Supervisor in-progress shows who/when/next, ✓ Done, idle rounds drop off; v1.6 (23/11/26): Admin brings through 2027 veg fields only + lists veg fields with no runs; v1.5 own irrigation-relay; v1.4 run maps (Admin upload → map + next run for staff and supervisors); v1.3 priority sort on the Sort button — irrigation.abreys.app
+   ABREYS IRRIGATION — v3.8 (15/12/26): gun angle picked from 5 watch-face pictures (7 to 4, 7 to 12, 12 to 4, 4 to 2, boom); v3.7 (15/12/26): move card shows where to pick the machine up and when the other person says it finishes; v3.6 (15/12/26): My moves — no repeat 'Machines you've started' cards (only machines with no next move); Stopped early on the move card; v3.5 (15/12/26): machines out on a field always appear in the picker, even if missing from the machine list; v3.4 (15/12/26): machine picker shows where each machine is (ready to move / running with finish time / idle); v3.3 (15/12/26): updates itself (checks for a new version every 5 min / on waking) and redraws as soon as the phone wakes; v3.2 (15/12/26): a machine past its finish time goes red — 'Finished 14:30 — you can move this now'; v3.1 (15/12/26): fields that start with 2+ machines — plan them together, warning if only one is planned; v3.0 (15/12/26): plan-a-move shows the field's run map (run to start in yellow); staff see what else is running on their estate and can take a move; v2.9 (15/12/26): run-map boundaries matched by crop too (Barn Breck ≠ Barn Breck Palgrave), warning when a field's parts are far apart; v2.8 (15/12/26): field areas shown in hectares (water totals stay in ac-in); v2.7 (15/12/26): probe graph zoom (+/−, double-tap, Ctrl+wheel, drag), days to show, full screen; v2.6 (15/12/26): probes linked by name switch to their IrriMAX graph (lines) automatically; v2.5 (15/12/26): probe fuel-gauge dial next to each field (tap = full IrriMAX graph); v2.4 (15/12/26): Find probes links each probe straight to its IrriMAX graph (full/refill lines); weather stations use their IrriMAX names; v2.3 (15/12/26): Weather tab (every IrriMAX station: last 48 h, then pick a station and days); v2.2 (15/12/26): Admin finds every probe automatically (by location / name) and matches pasted graph links in bulk; v2.1 (15/12/26): soil moisture probes (little graph + Probe day, via irrigation-probes worker) and Graham's weekly recs upload on Admin; v2.0 (04/12/26): groups on one field are put together as one map (Part A / Part B, runs B1…), linked together on Admin with tick boxes; v1.9 Admin keeps links; v1.8 (04/12/26): field sheet Runs card (order + tap-to-enlarge map, or ‘no run map linked’); v1.7 (01/12/26): Supervisor in-progress shows who/when/next, ✓ Done, idle rounds drop off; v1.6 (23/11/26): Admin brings through 2027 veg fields only + lists veg fields with no runs; v1.5 own irrigation-relay; v1.4 run maps (Admin upload → map + next run for staff and supervisors); v1.3 priority sort on the Sort button — irrigation.abreys.app
    Masters (re-read every load, never copied): FieldPlan.html (fields, estates,
    zones, cropping, water rates, isOurs/zone rules) and Omnia via the relay
    (varieties, onion types, working areas, field names).
@@ -1582,11 +1583,14 @@ function openStart(planId,machId){
     +'<div><label>Machine</label><select id="stM">'+machOptions(M,mid,inMine)+'</select></div>'
     +'<div><label>Field</label><select id="stK" onchange="stFieldChange()"><option value="">pick…</option>'+F.map(function(f){var kk=key(f);return '<option value="'+esc(kk)+'"'+(kk===k?' selected':'')+'>'+esc(f.field)+' — '+esc(f.estate)+'</option>';}).join('')+'</select></div>'
     +'<div class="row2"><div><label>Run</label><input id="stR" inputmode="decimal" autocomplete="off" value="'+esc(run||'')+'" oninput="stCalc();stNextShow()"></div><div><label>Started at</label><input id="stS" type="time" value="'+nt+'" oninput="stCalc()"></div></div>'
-    +'<div class="row2"><div><label>Speed (m/h)</label><input id="stSp" type="number" inputmode="decimal" oninput="stCalc()"></div><div><label>Gun angle (°)</label><input id="stA" type="number" inputmode="numeric"></div></div>'
+    +'<div class="row2"><div><label>Speed (m/h)</label><input id="stSp" type="number" inputmode="decimal" oninput="stCalc()"></div></div>'
+    +'<div><label>Gun angle</label><input id="stA" type="hidden" value=""><div class="gunpick">'+GUN_ANGLES.map(function(g){return '<button type="button" class="gunopt" data-a="'+g[0]+'" onclick="angPick(\''+g[0]+'\')">'+gunIcon(g[0],58)+'<span>'+g[1]+'</span></button>';}).join('')+'</div></div>'
     +'<div class="row2"><div><label>Finish time</label><input id="stF" type="time"></div><div><label>Amount (mm)</label><input id="stMm" type="number" inputmode="decimal" value="'+(mm||'')+'"></div></div>'
     +'<div id="stInfo" class="small muted"></div>'
     +'<button class="btn" style="padding:14px;font-size:16px" onclick="stSubmit('+(planId?jsq(planId):'null')+')">▶ Start</button></div>');
   stFieldChange(true);
+  // the gun angle this machine used last time is picked to start with
+  var mid0=pl?pl.m:machId;if(mid0){var last=opList('set').filter(function(x){return x.m===mid0&&x.ang;}).sort(function(a,b){return a.s<b.s?1:-1;})[0];if(last&&GUN_ANGLES.some(function(g){return g[0]===last.ang;}))angPick(last.ang);}
 }
 function stFieldChange(keep){
   var k=document.getElementById('stK').value,info=document.getElementById('stInfo');if(!k){info.textContent='';return;}
@@ -1690,7 +1694,7 @@ function vSup(){
     return '<tr><td class="fn" style="cursor:default;color:var(--tx)">'+esc(m.n)+'<div class="muted small">'+esc(machEst(m)||'not placed yet')+'</div></td>'
       +'<td>'+(c?'<span class="lnk" onclick="openField('+jsq(c.k)+')">'+esc(fName(c.k))+'</span> <span class="muted">run '+c.run+(fpN?'/'+fpN:'')+'</span>':'—')+'</td>'
       +'<td class="n">'+(c?tShow(c.s):'')+'</td><td class="n">'+fin+'</td>'
-      +'<td class="hide-m small">'+(c?(c.spd?c.spd+' m/h':'')+(c.ang?' · '+c.ang+'°':'')+(c.mm?' · '+c.mm+'mm':''):'')+'</td>'
+      +'<td class="hide-m small">'+(c?(c.spd?c.spd+' m/h':'')+(c.ang?' · '+angTxt(c.ang):'')+(c.mm?' · '+c.mm+'mm':''):'')+'</td>'
       +'<td class="small">'+(c?esc(first(nameOf(c.emp))):'')+'</td>'
       +'<td class="small">'+(nx?'<span class="lnk" onclick="openPlan({id:'+jsq(nx.id)+'})">'+esc(nx.at)+' → '+esc(fName(nx.k))+' r'+nx.run+' · '+esc(first(nameOf(nx.emp)))+'</span>':'<button class="btn o sm" onclick="openPlan({m:'+jsq(m.id)+'})">+ plan move</button>')+'</td>'
       +'<td>'+(st.running?'<button class="btn r sm" onclick="stopMachine('+jsq(m.id)+')">stop</button>':'')+'</td></tr>';}).join('');
@@ -1739,6 +1743,23 @@ function vSup(){
 
 /* ── STAGE 3: staff page ──────────────────────────────────────────────── */
 // a machine whose run time is up: "Finished 14:30 — you can move this now" (red)
+var GUN_ANGLES=[['7-4','7 to 4'],['7-12','7 to 12'],['12-4','12 to 4'],['4-2','4 to 2'],['boom','Boom']];
+// a watch face with the wetted arc in blue, going clockwise from the first hour to the second (the reel/hose sits at 6)
+function gunIcon(code,sz){sz=sz||64;var c=sz/2,r=sz/2-3,P=function(h,rr){var a=(h%12)/12*2*Math.PI;return [(c+rr*Math.sin(a)).toFixed(1),(c-rr*Math.cos(a)).toFixed(1)];};
+  var face='<circle cx="'+c+'" cy="'+c+'" r="'+r+'" fill="#fff" stroke="#3b3b3b" stroke-width="'+(sz/32).toFixed(1)+'"/>';
+  var ticks='';for(var h=0;h<12;h++){var a=P(h,r-1),b=P(h,r-(h%3?sz/16:sz/9));ticks+='<line x1="'+a[0]+'" y1="'+a[1]+'" x2="'+b[0]+'" y2="'+b[1]+'" stroke="#3b3b3b" stroke-width="'+(h%3?sz/64:sz/32).toFixed(1)+'"/>';}
+  var nums=[[12,'12'],[3,'3'],[6,'6'],[9,'9']].map(function(x){var p=P(x[0],r-sz/5);return '<text x="'+p[0]+'" y="'+(+p[1]+sz/22).toFixed(1)+'" font-size="'+(sz/7).toFixed(1)+'" text-anchor="middle" fill="#555" font-family="Arial">'+x[1]+'</text>';}).join('');
+  var body='';
+  if(code==='boom'){var y=c+sz/10;body='<rect x="'+(c-r*0.85).toFixed(1)+'" y="'+(y-sz/30).toFixed(1)+'" width="'+(r*1.7).toFixed(1)+'" height="'+(sz/15).toFixed(1)+'" rx="2" fill="#2f6fd1"/>'
+      +[-0.7,-0.35,0,0.35,0.7].map(function(f){var x=c+f*r;return '<path d="M'+x.toFixed(1)+','+(y+sz/30).toFixed(1)+' l'+(-sz/18).toFixed(1)+','+(sz/5.5).toFixed(1)+' h'+(sz/9).toFixed(1)+' z" fill="#8fb6ef"/>';}).join('')
+      +'<line x1="'+c+'" y1="'+(c+r).toFixed(1)+'" x2="'+c+'" y2="'+(y+sz/30).toFixed(1)+'" stroke="#555" stroke-width="'+(sz/32).toFixed(1)+'"/>';}
+  else{var m=/^(\d+)-(\d+)$/.exec(code);if(m){var a1=+m[1],a2=+m[2],span=((a2-a1)%12+12)%12||12,rr=r-sz/40,p1=P(a1,rr),p2=P(a2,rr);
+    body='<path d="M'+c+','+c+' L'+p1[0]+','+p1[1]+' A'+rr+','+rr+' 0 '+(span>6?1:0)+' 1 '+p2[0]+','+p2[1]+' Z" fill="#2f6fd1" fill-opacity=".55" stroke="#2f6fd1" stroke-width="'+(sz/40).toFixed(1)+'"/>'
+      +'<path d="M'+c+','+c+' L'+P(a1,rr*0.9)[0]+','+P(a1,rr*0.9)[1]+'" stroke="#1d4f9e" stroke-width="'+(sz/22).toFixed(1)+'" stroke-linecap="round"/>';}}
+  var hub='<circle cx="'+c+'" cy="'+c+'" r="'+(sz/16).toFixed(1)+'" fill="#3b3b3b"/>';
+  return '<svg width="'+sz+'" height="'+sz+'" viewBox="0 0 '+sz+' '+sz+'">'+face+body+ticks+nums+(code==='boom'?'':hub)+'</svg>';}
+function angTxt(a){a=String(a||'');var x=GUN_ANGLES.filter(function(g){return g[0]===a;})[0];return x?x[1]:a?a+'°':'';}
+function angPick(code){document.getElementById('stA').value=code;document.querySelectorAll('.gunopt').forEach(function(b){b.classList.toggle('on',b.dataset.a===code);});}
 function finTag(st,big){if(!st.cur||st.running||!st.inAt)return '';var ago=-minsTo(nowDT(),st.inAt);
   return '<div style="color:#b3261e;font-weight:800;'+(big?'font-size:17px;':'')+'margin:4px 0">⏰ Finished '+tShow(st.inAt)+(ago>0?' ('+durShow(ago)+' ago)':'')+' — you can move this now</div>';}
 function vStaff(){
@@ -1763,7 +1784,7 @@ function vStaff(){
       +'<button class="btn" style="width:100%;padding:14px;font-size:16px" onclick="openStart('+jsq(p.id)+')">▶ I’ve moved it — start</button>',st.cur&&!st.running?'#c62828':'var(--r3)');}).join('');
   var rn=running.map(function(x){var m=x[0],st=x[1],c=st.cur;
     return card('<div style="display:flex;align-items:center;gap:10px"><div style="flex:1"><b style="font-size:16px">'+esc(m.n)+'</b><div>'+esc(fName(c.k))+' · run '+c.run+(runsOf(c.k)?' of '+runsOf(c.k):'')+'</div>'
-      +'<div class="small muted">started '+tShow(c.s)+(c.spd?' · '+c.spd+' m/h':'')+(c.ang?' · '+c.ang+'°':'')+'</div></div>'
+      +'<div class="small muted">started '+tShow(c.s)+(c.spd?' · '+c.spd+' m/h':'')+(c.ang?' · '+angTxt(c.ang):'')+'</div></div>'
       +'<div style="text-align:right">'+(st.running?'<div class="small muted">finishes</div><div style="font-family:var(--serif);font-weight:600;font-size:24px;color:var(--g1)">'+tShow(st.inAt)+'</div><div class="small">'+durShow(st.left)+' left</div>':c.end?'<span class="badge c6">stopped '+tShow(st.inAt)+'</span>':'')+'</div></div>'
       +(st.running||c.end?'':finTag(st,1)+(function(){var nx=mine.filter(function(p){return p.m===m.id;})[0];return nx?'<button class="btn" style="width:100%;padding:12px;font-size:15px;margin-top:4px" onclick="openStart('+jsq(nx.id)+')">▶ Moved it to '+esc(fName(nx.k))+' run '+esc(nx.run)+' — start</button>':'';})())
       +'<div style="display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap">'+(st.running?'<button class="btn r sm" onclick="stopMachine('+jsq(m.id)+')">Stopped early</button>':'')+mapBtn(c.k,c.run)+(rmField(c.k)?'<span class="small" style="font-weight:600;color:var(--g1)">'+esc(rmAfterTxt(c.k,c.run))+'</span>':'')+'</div>',st.running?'var(--g2)':c.end?'#bbb':'#c62828');}).join('');
@@ -1798,7 +1819,7 @@ function takeMove(mid){var who=S.staffAs||(user()||{}).emp;if(!who)return;var st
 function fieldSetsHtml(k){
   var fp=fieldProg(k);if(!fp.pid)return '';
   return '<div class="small" style="margin:6px 0 4px;color:var(--g1);font-weight:600">Current cycle — machine runs</div><div class="plist">'+fp.sets.slice().reverse().map(function(x){var m=mach(x.m);
-    return '<div><b style="min-width:48px">run '+x.run+'</b><span>'+esc(m?m.n:'?')+'</span><span class="muted">'+tShow(x.s)+' → '+tShow(x.end||x.f)+'</span><span class="muted small" style="flex:1">'+(x.spd?x.spd+' m/h ':'')+(x.ang?x.ang+'° ':'')+(x.mm?x.mm+'mm ':'')+esc(first(nameOf(x.emp)))+'</span><button class="x" onclick="delOp('+jsq(x.id)+')">✕</button></div>';}).join('')+'</div>';
+    return '<div><b style="min-width:48px">run '+x.run+'</b><span>'+esc(m?m.n:'?')+'</span><span class="muted">'+tShow(x.s)+' → '+tShow(x.end||x.f)+'</span><span class="muted small" style="flex:1">'+(x.spd?x.spd+' m/h ':'')+(x.ang?angTxt(x.ang)+' ':'')+(x.mm?x.mm+'mm ':'')+esc(first(nameOf(x.emp)))+'</span><button class="x" onclick="delOp('+jsq(x.id)+')">✕</button></div>';}).join('')+'</div>';
 }
 /* ── settings: machines & team ────────────────────────────────────────── */
 function setupInfo(){var u=user();return '<div class="card"><div class="pad small">Signed in as <b>'+esc(u?u.name:'')+'</b> ('+esc(u?u.emp:'')+') · '+({sup:'Supervisor',staff:'Staff',mgr:'Manager'}[myRole()]||'not on the irrigation team yet')+(myEsts().length?' · '+esc(myEsts().join(', ')):'')+'<div style="margin-top:8px"><button class="btn r sm" onclick="signOut()">Sign out of this phone</button></div></div></div>';}
