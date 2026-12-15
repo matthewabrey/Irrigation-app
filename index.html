@@ -188,7 +188,7 @@ span.prsp.none{width:22px;text-align:center;color:var(--mu,#999)}
 .login input:focus{outline:none;border-color:var(--pri);box-shadow:0 0 0 2px rgba(125,184,43,.35)}
 .login .btn{width:100%;padding:8px 16px;font-size:14px}
 .login .err{color:var(--r1);font-size:12.5px;min-height:16px;text-align:left;margin:-6px 0 6px}
-@media(max-width:600px){svg.prsp{width:46px}table.sheet th.fn,td.shf{min-width:200px;max-width:200px}td.shf .stsel{max-width:70px}main{padding:10px}th,td{padding:6px 6px}.hide-m{display:none}.brand b{font-size:15px}.brand img{height:32px}.hrow{min-height:54px;gap:8px}}
+@media(max-width:600px){svg.prsp{width:46px}svg.prg{width:46px;height:auto}table.sheet th.fn,td.shf{min-width:200px;max-width:200px}td.shf .stsel{max-width:70px}main{padding:10px}th,td{padding:6px 6px}.hide-m{display:none}.brand b{font-size:15px}.brand img{height:32px}.hrow{min-height:54px;gap:8px}}
 </style>
 </head>
 <body>
@@ -207,7 +207,7 @@ span.prsp.none{width:22px;text-align:center;color:var(--mu,#999)}
 
 <script>
 /* ═══════════════════════════════════════════════════════════════════════════
-   ABREYS IRRIGATION — v2.4 (15/12/26): Find probes links each probe straight to its IrriMAX graph (full/refill lines); weather stations use their IrriMAX names; v2.3 (15/12/26): Weather tab (every IrriMAX station: last 48 h, then pick a station and days); v2.2 (15/12/26): Admin finds every probe automatically (by location / name) and matches pasted graph links in bulk; v2.1 (15/12/26): soil moisture probes (little graph + Probe day, via irrigation-probes worker) and Graham's weekly recs upload on Admin; v2.0 (04/12/26): groups on one field are put together as one map (Part A / Part B, runs B1…), linked together on Admin with tick boxes; v1.9 Admin keeps links; v1.8 (04/12/26): field sheet Runs card (order + tap-to-enlarge map, or ‘no run map linked’); v1.7 (01/12/26): Supervisor in-progress shows who/when/next, ✓ Done, idle rounds drop off; v1.6 (23/11/26): Admin brings through 2027 veg fields only + lists veg fields with no runs; v1.5 own irrigation-relay; v1.4 run maps (Admin upload → map + next run for staff and supervisors); v1.3 priority sort on the Sort button — irrigation.abreys.app
+   ABREYS IRRIGATION — v2.5 (15/12/26): probe fuel-gauge dial next to each field (tap = full IrriMAX graph); v2.4 (15/12/26): Find probes links each probe straight to its IrriMAX graph (full/refill lines); weather stations use their IrriMAX names; v2.3 (15/12/26): Weather tab (every IrriMAX station: last 48 h, then pick a station and days); v2.2 (15/12/26): Admin finds every probe automatically (by location / name) and matches pasted graph links in bulk; v2.1 (15/12/26): soil moisture probes (little graph + Probe day, via irrigation-probes worker) and Graham's weekly recs upload on Admin; v2.0 (04/12/26): groups on one field are put together as one map (Part A / Part B, runs B1…), linked together on Admin with tick boxes; v1.9 Admin keeps links; v1.8 (04/12/26): field sheet Runs card (order + tap-to-enlarge map, or ‘no run map linked’); v1.7 (01/12/26): Supervisor in-progress shows who/when/next, ✓ Done, idle rounds drop off; v1.6 (23/11/26): Admin brings through 2027 veg fields only + lists veg fields with no runs; v1.5 own irrigation-relay; v1.4 run maps (Admin upload → map + next run for staff and supervisors); v1.3 priority sort on the Sort button — irrigation.abreys.app
    Masters (re-read every load, never copied): FieldPlan.html (fields, estates,
    zones, cropping, water rates, isOurs/zone rules) and Omnia via the relay
    (varieties, onion types, working areas, field names).
@@ -750,12 +750,27 @@ function probeSpark(k,w,h){var d=probeOf(k);w=w||74;h=h||26;
     +'<polyline points="'+pts+'" fill="none" stroke="#333" stroke-width="1.3"/>'
     +'<circle cx="'+(w-6)+'" cy="'+Y(d.v)+'" r="2.8" fill="'+col+'"/></svg>';
 }
+// fuel-gauge dial: red = below stress, orange = stress→refill, green = refill→full, blue = above full; the needle is the probe now
+function probeGauge(k,w){var d=probeOf(k);w=w||64;var r=w/2-w/18-1,cx=w/2,cy=r+w/18+1,h=Math.round(cy+w/5.2);
+  var tap=' onclick="event.stopPropagation();openProbe('+jsq(k)+')" style="cursor:pointer;flex:none;display:inline-block;vertical-align:middle"';
+  if(!d){var e=PROBES[k];return probeCfg()[k]?'<span class="prsp none"'+tap+' title="'+esc(e&&e.error?'Probe: '+e.error:'Probe: loading…')+'">'+(e&&e.error?'⚠':'…')+'</span>':'';}
+  var ln=d.full>0&&d.refill>0,st=ln?(d.stress>0?d.stress:d.refill-(d.full-d.refill)):0;
+  var lo=ln?Math.max(0,st-(d.refill-st)*0.6):Math.min(d.v*0.6,d.v-10),hi=ln?d.full+(d.full-d.refill)*0.6:d.v*1.3+5;
+  var A=function(v){var f=Math.max(0,Math.min(1,(v-lo)/(hi-lo)));return Math.PI*(1-f);};   // 180° (left) … 0° (right)
+  var P=function(a,rr){return (cx+rr*Math.cos(a)).toFixed(1)+','+(cy-rr*Math.sin(a)).toFixed(1);};
+  var arc=function(v1,v2,col){var a1=A(v1),a2=A(v2);if(a1-a2<0.01)return '';return '<path d="M'+P(a1,r)+' A'+r+','+r+' 0 0 1 '+P(a2,r)+'" fill="none" stroke="'+col+'" stroke-width="'+(w/9).toFixed(1)+'"/>';};
+  var zones=ln?arc(lo,st,'#c62828')+arc(st,d.refill,'#e8912d')+arc(d.refill,d.full,'#2e8b57')+arc(d.full,hi,'#2f6fd1'):arc(lo,hi,'#c9c4b6');
+  var a=A(d.v),z=probeZone(d),word={wet:'above full',ok:'between full and refill',dry:'below refill',stress:'below stress',none:'no lines yet'}[z];
+  return '<svg class="prg" width="'+w+'" height="'+h+'" viewBox="0 0 '+w+' '+h+'"'+tap+'><title>'+esc(fName(k))+': '+fmt(d.v,1)+' mm — '+word+(ln?' (full '+d.full+', refill '+d.refill+(d.stress?', stress '+d.stress:'')+')':'')+' · tap for the full graph</title>'
+    +zones+'<line x1="'+cx+'" y1="'+cy+'" x2="'+P(a,r*0.88).replace(',','" y2="')+'" stroke="#222" stroke-width="'+Math.max(1.5,w/40).toFixed(1)+'" stroke-linecap="round"/><circle cx="'+cx+'" cy="'+cy+'" r="'+Math.max(2.5,w/26).toFixed(1)+'" fill="#222"/>'
+    +'<text x="'+cx+'" y="'+(h-1).toFixed(1)+'" font-size="'+(w/5.6).toFixed(1)+'" font-weight="700" text-anchor="middle" fill="#333">'+fmt(d.v,0)+'</text></svg>';
+}
 async function openProbe(k){
   var p=probeCfg()[k],d=probeOf(k),e=PROBES[k],due=d&&probeDue(d);
   modal('<h2>'+esc(fName(k))+' — soil moisture</h2>'
     +(d&&!(d.full>0)?'<div class="small" style="margin-bottom:8px"><b>'+fmt(d.v,1)+' mm</b> ('+esc(d.sum||'')+') at '+d.t.slice(8,10)+'/'+d.t.slice(5,7)+' '+d.t.slice(11,16)+'<div class="muted">No full / refill lines yet — paste this field’s IrriMAX graph link on Admin to add them and get a Probe day.</div></div>'+probeSpark(k,Math.min(900,innerWidth-80),220).replace('onclick=','data-x=')
-    :d?'<div class="small" style="margin-bottom:8px"><b>'+fmt(d.v,1)+' '+esc(d.unit)+'</b> at '+d.t.slice(8,10)+'/'+d.t.slice(5,7)+' '+d.t.slice(11,16)+' · full <b style="color:#2f6fd1">'+d.full+'</b> · refill <b style="color:#c62828">'+d.refill+'</b> · stress <b style="color:#d9822b">'+d.stress+'</b>'
-      +' · '+({wet:'above full',ok:'between full and refill',dry:'below refill',stress:'below stress'}[probeZone(d)])+(due?' · <b>reaches refill ~'+dm(due)+'</b>':' · not drying towards refill')+'</div>'
+    :d?'<div style="display:flex;align-items:center;gap:14px;margin-bottom:6px">'+probeGauge(k,130).replace(/onclick="[^"]*"/,'')+'<div class="small"><b>'+fmt(d.v,1)+' '+esc(d.unit)+'</b> at '+d.t.slice(8,10)+'/'+d.t.slice(5,7)+' '+d.t.slice(11,16)+' · full <b style="color:#2f6fd1">'+d.full+'</b> · refill <b style="color:#c62828">'+d.refill+'</b> · stress <b style="color:#d9822b">'+d.stress+'</b>'
+      +' · '+({wet:'above full',ok:'between full and refill',dry:'below refill',stress:'below stress'}[probeZone(d)])+(due?' · <b>reaches refill ~'+dm(due)+'</b>':' · not drying towards refill')+'</div></div>'
       :'<div class="banner warn">'+esc(e&&e.error?e.error:'No reading yet')+'</div>')
     +(/^logger:/.test(p)?'':'<div id="prImg" class="muted small" style="min-height:200px">Fetching the IrriMAX graph…</div>')
     +'<div class="muted small" style="margin-top:6px">Graph: '+esc(p||'')+'</div>'
@@ -965,7 +980,7 @@ function wxDetail(){
 function vProbeAdmin(){
   var P=probeCfg(),veg=liveVeg(),fopts=veg.map(function(f){return '<option value="'+esc(f.field+' — '+f.estate)+'">';}).join('');
   var rows=Object.keys(P).sort(function(a,b){return fName(a)<fName(b)?-1:1;}).map(function(k){var d=probeOf(k),e=PROBES[k];
-    return '<tr><td><b>'+esc(fName(k))+'</b></td><td>'+probeSpark(k)+'</td><td class="small">'+(d?fmt(d.v,1)+d.unit+(d.full>0?' · full '+d.full+' · refill '+d.refill:' · <span class="muted">no lines yet</span>')+(probeDue(d)?' · <b>refill ~'+dm(probeDue(d))+'</b>':''):'<span class="muted">'+esc(e&&e.error||'not read yet')+'</span>')+'<div class="muted" style="font-size:10.5px">'+esc(P[k])+'</div></td>'
+    return '<tr><td><b>'+esc(fName(k))+'</b></td><td>'+probeGauge(k,70)+'</td><td class="small">'+(d?fmt(d.v,1)+d.unit+(d.full>0?' · full '+d.full+' · refill '+d.refill:' · <span class="muted">no lines yet</span>')+(probeDue(d)?' · <b>refill ~'+dm(probeDue(d))+'</b>':''):'<span class="muted">'+esc(e&&e.error||'not read yet')+'</span>')+'<div class="muted" style="font-size:10.5px">'+esc(P[k])+'</div></td>'
       +'<td><button class="btn o sm" onclick="probeDel('+jsq(k)+')">Remove</button></td></tr>';}).join('');
   return '<div class="card"><h3>💧 Soil moisture probes</h3><div class="pad small">'
     +'<div class="muted" style="margin-bottom:8px"><b>Quickest:</b> press <b>Find probes automatically</b> — every soil probe on the IrriMAX account is matched to the field it stands in (from its location, else its name). That gives the little graph straight away. To add the <b>full / refill lines</b> and the blue <b>Probe</b> day, paste the IrriMAX graph links (as many as you like, one per line) in the box below — each is matched to its probe’s field.</div>'
@@ -973,7 +988,7 @@ function vProbeAdmin(){
     +'<textarea id="prBulk" rows="3" placeholder="paste IrriMAX graph links here, one per line (from the browser address bar, Tim’s emails or a list)…" style="width:100%;font-size:12px;margin-top:4px"></textarea>'
     +'<div class="filters" style="margin-top:4px"><button class="btn o sm" onclick="probePasteMatch()">Match pasted links</button></div>'+vProbeFind()
     +'<div style="margin:12px 0 6px"><b>Linked now</b></div>'
-    +'<div class="tw"><table><thead><tr><th>Field</th><th>Last 7 days</th><th>Reading</th><th></th></tr></thead><tbody>'+(rows||'<tr><td colspan="4" class="muted">No probes linked yet.</td></tr>')+'</tbody></table></div>'
+    +'<div class="tw"><table><thead><tr><th>Field</th><th>Gauge</th><th>Reading</th><th></th></tr></thead><tbody>'+(rows||'<tr><td colspan="4" class="muted">No probes linked yet.</td></tr>')+'</tbody></table></div>'
     +'<div class="filters" style="margin-top:8px"><input id="prF" list="prFs" placeholder="field…" style="min-width:220px"><datalist id="prFs">'+fopts+'</datalist>'
     +'<input id="prL" placeholder="paste the IrriMAX graph link…" style="min-width:320px;flex:1"><button class="btn sm" onclick="probeAdd()">+ Link</button>'
     +(Object.keys(P).length?'<button class="btn o sm" onclick="loadProbes(true)">↻ Read all now</button>':'')+'</div>'
@@ -1029,11 +1044,11 @@ function vSheet(){
       +'<div class="fnm"><span class="lnk2" onclick="openField('+jsq(k)+')">'+esc(f.field)+'</span><div class="sub">'+esc(s.c)+(s.sub?' · '+esc(subOf(f)):'')+'</div>'
       +'<div class="muted" style="font-size:10.5px">'+esc(f.estate)+' · '+fmt(acres(f),0)+'ac'+(s.last?' · last '+dm(s.last):'')+'</div>'
       +(gr?'<div class="gra" title="Graham '+esc(gr.src||'')+'">Graham '+dm(gr.d)+': '+esc(gr.txt)+'</div>':'')+'</div>'
-      +(ro?'':probeSpark(k))
+      +(ro?'':probeGauge(k,58))
       +(ro?'':'<select class="stsel '+st+'" onchange="setState('+jsq(k)+',this.value)"><option value=""'+(st===''?' selected':'')+'>—</option><option value="scab"'+(st==='scab'?' selected':'')+'>Out of scab</option><option value="fin"'+(st==='fin'?' selected':'')+'>Finished</option></select>')
       +'</td>'+cells+'</tr>';
   }).join('');
-  var key='<div class="shkey small"><span class="sc pred">Pred start</span> predicted from warning days · <span class="sc plan">20</span> amount planned · <span class="sc miss">20</span> day gone, not started · <span class="sc done">22</span> applied by the team · <span class="sc pred gra">Graham said start</span> from his weekly sheet · <span class="sc probe">Probe</span> probe reaches refill (little graph: blue full, red refill — tap it)'
+  var key='<div class="shkey small"><span class="sc pred">Pred start</span> predicted from warning days · <span class="sc plan">20</span> amount planned · <span class="sc miss">20</span> day gone, not started · <span class="sc done">22</span> applied by the team · <span class="sc pred gra">Graham said start</span> from his weekly sheet · <span class="sc probe">Probe</span> probe reaches refill · probe gauge: <b style="color:#c62828">stress</b> · <b style="color:#e8912d">refill</b> · <b style="color:#2e8b57">good</b> · <b style="color:#2f6fd1">above full</b> — tap it for the full graph'
     +(ro?'':' · tap a day to type an amount (empty = clear) · <b>Tab</b> moves right, <b>Enter</b> down')+'</div>';
   return '<div class="card"><h3>Irrigation sheet <span class="muted small" style="font-weight:400">'+R.list.length+' fields</span>'
     +'<button class="btn sm'+(window._shDirty?'':' o')+'" onclick="resortSheet()" title="put the fields in order now">↕ Sort'+(window._shDirty?' (colours changed)':'')+'</button>'
