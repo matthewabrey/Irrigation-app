@@ -124,6 +124,7 @@ td.num,th.num{text-align:right;white-space:nowrap}
 .bar{height:8px;background:var(--muted);border-radius:4px;overflow:hidden;min-width:70px}
 .bar i{display:block;height:100%;background:var(--pri)}
 .bar i.hi{background:var(--r2)}.bar i.over{background:var(--r1)}
+.sheet.full{max-width:none!important;width:100vw!important;height:100vh;max-height:100vh!important;border-radius:0!important}
 .modal{position:fixed;inset:0;background:rgba(32,32,30,.45);z-index:50;display:flex;align-items:flex-end;justify-content:center}
 .sheet{background:#fff;width:100%;max-width:640px;max-height:92vh;overflow:auto;border-radius:12px 12px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));box-shadow:0 10px 25px rgba(0,0,0,.15)}
 @media(min-width:700px){.modal{align-items:center}.sheet{border-radius:12px}}
@@ -207,7 +208,7 @@ span.prsp.none{width:22px;text-align:center;color:var(--mu,#999)}
 
 <script>
 /* ═══════════════════════════════════════════════════════════════════════════
-   ABREYS IRRIGATION — v2.6 (15/12/26): probes linked by name switch to their IrriMAX graph (lines) automatically; v2.5 (15/12/26): probe fuel-gauge dial next to each field (tap = full IrriMAX graph); v2.4 (15/12/26): Find probes links each probe straight to its IrriMAX graph (full/refill lines); weather stations use their IrriMAX names; v2.3 (15/12/26): Weather tab (every IrriMAX station: last 48 h, then pick a station and days); v2.2 (15/12/26): Admin finds every probe automatically (by location / name) and matches pasted graph links in bulk; v2.1 (15/12/26): soil moisture probes (little graph + Probe day, via irrigation-probes worker) and Graham's weekly recs upload on Admin; v2.0 (04/12/26): groups on one field are put together as one map (Part A / Part B, runs B1…), linked together on Admin with tick boxes; v1.9 Admin keeps links; v1.8 (04/12/26): field sheet Runs card (order + tap-to-enlarge map, or ‘no run map linked’); v1.7 (01/12/26): Supervisor in-progress shows who/when/next, ✓ Done, idle rounds drop off; v1.6 (23/11/26): Admin brings through 2027 veg fields only + lists veg fields with no runs; v1.5 own irrigation-relay; v1.4 run maps (Admin upload → map + next run for staff and supervisors); v1.3 priority sort on the Sort button — irrigation.abreys.app
+   ABREYS IRRIGATION — v2.7 (15/12/26): probe graph zoom (+/−, double-tap, Ctrl+wheel, drag), days to show, full screen; v2.6 (15/12/26): probes linked by name switch to their IrriMAX graph (lines) automatically; v2.5 (15/12/26): probe fuel-gauge dial next to each field (tap = full IrriMAX graph); v2.4 (15/12/26): Find probes links each probe straight to its IrriMAX graph (full/refill lines); weather stations use their IrriMAX names; v2.3 (15/12/26): Weather tab (every IrriMAX station: last 48 h, then pick a station and days); v2.2 (15/12/26): Admin finds every probe automatically (by location / name) and matches pasted graph links in bulk; v2.1 (15/12/26): soil moisture probes (little graph + Probe day, via irrigation-probes worker) and Graham's weekly recs upload on Admin; v2.0 (04/12/26): groups on one field are put together as one map (Part A / Part B, runs B1…), linked together on Admin with tick boxes; v1.9 Admin keeps links; v1.8 (04/12/26): field sheet Runs card (order + tap-to-enlarge map, or ‘no run map linked’); v1.7 (01/12/26): Supervisor in-progress shows who/when/next, ✓ Done, idle rounds drop off; v1.6 (23/11/26): Admin brings through 2027 veg fields only + lists veg fields with no runs; v1.5 own irrigation-relay; v1.4 run maps (Admin upload → map + next run for staff and supervisors); v1.3 priority sort on the Sort button — irrigation.abreys.app
    Masters (re-read every load, never copied): FieldPlan.html (fields, estates,
    zones, cropping, water rates, isOurs/zone rules) and Omnia via the relay
    (varieties, onion types, working areas, field names).
@@ -774,14 +775,36 @@ async function openProbe(k){
     :d?'<div style="display:flex;align-items:center;gap:14px;margin-bottom:6px">'+probeGauge(k,130).replace(/onclick="[^"]*"/,'')+'<div class="small"><b>'+fmt(d.v,1)+' '+esc(d.unit)+'</b> at '+d.t.slice(8,10)+'/'+d.t.slice(5,7)+' '+d.t.slice(11,16)+' · full <b style="color:#2f6fd1">'+d.full+'</b> · refill <b style="color:#c62828">'+d.refill+'</b> · stress <b style="color:#d9822b">'+d.stress+'</b>'
       +' · '+({wet:'above full',ok:'between full and refill',dry:'below refill',stress:'below stress'}[probeZone(d)])+(due?' · <b>reaches refill ~'+dm(due)+'</b>':' · not drying towards refill')+'</div></div>'
       :'<div class="banner warn">'+esc(e&&e.error?e.error:'No reading yet')+'</div>')
-    +(/^logger:/.test(p)?'':'<div id="prImg" class="muted small" style="min-height:200px">Fetching the IrriMAX graph…</div>')
+    +(/^logger:/.test(p)?'':'<div class="filters" style="margin:6px 0"><select id="prDays" onchange="probePng('+jsq(k)+')">'+[3,7,14,30,60].map(function(x){return '<option value="'+x+'"'+(x===(window._prDays||14)?' selected':'')+'>Last '+x+' days</option>';}).join('')+'</select>'
+      +'<button class="btn o sm" onclick="probeZoom(-1)">−</button><button class="btn o sm" onclick="probeZoom(0)">Fit</button><button class="btn o sm" onclick="probeZoom(1)">+</button>'
+      +'<button class="btn o sm" onclick="probeFull()">⛶ Full screen</button><span class="muted small">double-tap the graph to zoom there · drag to move</span></div>'
+      +'<div id="prImg" class="muted small" style="min-height:200px;overflow:auto;max-height:68vh;border:1px solid var(--bd);border-radius:6px;-webkit-overflow-scrolling:touch">Fetching the IrriMAX graph…</div>')
     +'<div class="muted small" style="margin-top:6px">Graph: '+esc(p||'')+'</div>'
     +'<div style="display:flex;gap:8px;margin-top:10px"><button class="btn o" style="flex:1" onclick="closeModal()">Close</button><button class="btn" onclick="probeRefresh('+jsq(k)+')">↻ Latest reading</button></div>');
+  var sh=document.querySelector('#modalHost .sheet');if(sh)sh.style.maxWidth='min(1100px,100vw)';   // a wide window for the graph
   if(/^logger:/.test(p))return;
-  try{var r=await fetch(PROBE_URL+'png?p='+encodeURIComponent(p)+'&days=14&w='+Math.min(1200,Math.max(400,innerWidth-60))+'&h=520');if(!r.ok)throw new Error('graph not available ('+r.status+')');
-    var u=URL.createObjectURL(await r.blob()),el=document.getElementById('prImg');if(el)el.innerHTML='<img src="'+u+'" style="width:100%;border-radius:6px;border:1px solid var(--bd)">';}
-  catch(x){var el2=document.getElementById('prImg');if(el2)el2.textContent=String(x.message||x);}
+  window._prZ=1;probePng(k);
 }
+// the IrriMAX graph picture, drawn big (1600 px) so it stays sharp when zoomed in
+async function probePng(k){var p=probeCfg()[k],sel=document.getElementById('prDays'),days=sel?+sel.value:14,el=document.getElementById('prImg');window._prDays=days;
+  if(el)el.innerHTML='<div class="pad">Fetching the IrriMAX graph…</div>';
+  try{var r=await fetch(PROBE_URL+'png?p='+encodeURIComponent(p)+'&days='+days+'&w=1600&h=900');if(!r.ok)throw new Error('graph not available ('+r.status+')');
+    var u=URL.createObjectURL(await r.blob());el=document.getElementById('prImg');if(!el)return;
+    el.innerHTML='<img id="prPic" src="'+u+'" style="display:block;width:'+(100*(window._prZ||1))+'%;max-width:none;cursor:zoom-in" ondblclick="probeZoomAt(event)">';probeDrag(el);}
+  catch(x){el=document.getElementById('prImg');if(el)el.textContent=String(x.message||x);}
+}
+function probeZoom(dir,cx,cy){var el=document.getElementById('prImg'),im=document.getElementById('prPic');if(!el||!im)return;
+  var z0=window._prZ||1,z=dir===0?1:Math.max(1,Math.min(6,z0*(dir>0?1.6:1/1.6)));
+  cx=cx==null?el.clientWidth/2:cx;cy=cy==null?el.clientHeight/2:cy;var fx=(el.scrollLeft+cx)/im.offsetWidth,fy=(el.scrollTop+cy)/im.offsetHeight;
+  window._prZ=z;im.style.width=(100*z)+'%';im.style.cursor=z>=6?'zoom-out':'zoom-in';
+  el.scrollLeft=fx*im.offsetWidth-cx;el.scrollTop=fy*im.offsetHeight-cy;}
+function probeZoomAt(e){var el=document.getElementById('prImg'),b=el.getBoundingClientRect();if((window._prZ||1)>=6)probeZoom(0);else probeZoom(1,e.clientX-b.left,e.clientY-b.top);}
+function probeDrag(el){var down=null;el.onmousedown=function(e){if(e.button)return;down={x:e.clientX,y:e.clientY,l:el.scrollLeft,t:el.scrollTop};e.preventDefault();};
+  el.onmousemove=function(e){if(!down)return;el.scrollLeft=down.l-(e.clientX-down.x);el.scrollTop=down.t-(e.clientY-down.y);};
+  el.onmouseup=el.onmouseleave=function(){down=null;};
+  el.onwheel=function(e){if(!e.ctrlKey&&!e.metaKey)return;e.preventDefault();var b=el.getBoundingClientRect();probeZoom(e.deltaY<0?1:-1,e.clientX-b.left,e.clientY-b.top);};}
+function probeFull(){var sh=document.querySelector('#modalHost .sheet');if(!sh)return;var on=!sh.classList.contains('full');sh.classList.toggle('full',on);
+  var el=document.getElementById('prImg');if(el)el.style.maxHeight=on?'calc(100vh - 230px)':'68vh';}
 async function probeRefresh(k){try{PROBES[k]=await probeFetch(probeCfg()[k],true);toast('Updated');}catch(e){toast(String(e.message||e));}render();openProbe(k);}
 
 /* ── Graham's weekly recommendations ── */
