@@ -158,6 +158,11 @@ td.sc.wk,table.sheet th.wk{border-left:2px solid var(--bd)}
 td.sc.tday,table.sheet th.tday{box-shadow:inset 2px 0 0 var(--r2),inset -2px 0 0 var(--r2)}
 table.sheet th.tday{background:#fdf1e2;color:var(--tx)}
 .sc.pred{background:#fbe3e0;color:var(--r1);font-size:10px;font-weight:800;line-height:1.1}
+.sc.pred.gra{background:#f6c9c3;color:#8e1b12}
+.sc.probe{background:#dde9fb;color:#1f4f9c;font-size:10px;font-weight:800}
+.prsp{flex:none;cursor:pointer;display:inline-block;vertical-align:middle}
+span.prsp.none{width:22px;text-align:center;color:var(--mu,#999)}
+.gra{font-size:10.5px;color:#8e1b12;font-weight:600;line-height:1.2}
 .sc.plan{background:#fff1cf;color:#5d4300;font-size:13px}
 .sc.miss{background:var(--r1);color:#fff;font-size:13px;animation:flash 1s steps(1) infinite}
 .sc.done{background:var(--pri);color:#fff;font-size:13px}.sc.done.low{background:#d6e6be;color:#4b5a37}
@@ -182,7 +187,7 @@ table.sheet th.tday{background:#fdf1e2;color:var(--tx)}
 .login input:focus{outline:none;border-color:var(--pri);box-shadow:0 0 0 2px rgba(125,184,43,.35)}
 .login .btn{width:100%;padding:8px 16px;font-size:14px}
 .login .err{color:var(--r1);font-size:12.5px;min-height:16px;text-align:left;margin:-6px 0 6px}
-@media(max-width:600px){table.sheet th.fn,td.shf{min-width:200px;max-width:200px}td.shf .stsel{max-width:70px}main{padding:10px}th,td{padding:6px 6px}.hide-m{display:none}.brand b{font-size:15px}.brand img{height:32px}.hrow{min-height:54px;gap:8px}}
+@media(max-width:600px){svg.prsp{width:46px}table.sheet th.fn,td.shf{min-width:200px;max-width:200px}td.shf .stsel{max-width:70px}main{padding:10px}th,td{padding:6px 6px}.hide-m{display:none}.brand b{font-size:15px}.brand img{height:32px}.hrow{min-height:54px;gap:8px}}
 </style>
 </head>
 <body>
@@ -201,7 +206,7 @@ table.sheet th.tday{background:#fdf1e2;color:var(--tx)}
 
 <script>
 /* ═══════════════════════════════════════════════════════════════════════════
-   ABREYS IRRIGATION — v2.0 (04/12/26): groups on one field are put together as one map (Part A / Part B, runs B1…), linked together on Admin with tick boxes; v1.9 Admin keeps links; v1.8 (04/12/26): field sheet Runs card (order + tap-to-enlarge map, or ‘no run map linked’); v1.7 (01/12/26): Supervisor in-progress shows who/when/next, ✓ Done, idle rounds drop off; v1.6 (23/11/26): Admin brings through 2027 veg fields only + lists veg fields with no runs; v1.5 own irrigation-relay; v1.4 run maps (Admin upload → map + next run for staff and supervisors); v1.3 priority sort on the Sort button — irrigation.abreys.app
+   ABREYS IRRIGATION — v2.1 (15/12/26): soil moisture probes (little graph + Probe day, via irrigation-probes worker) and Graham's weekly recs upload on Admin; v2.0 (04/12/26): groups on one field are put together as one map (Part A / Part B, runs B1…), linked together on Admin with tick boxes; v1.9 Admin keeps links; v1.8 (04/12/26): field sheet Runs card (order + tap-to-enlarge map, or ‘no run map linked’); v1.7 (01/12/26): Supervisor in-progress shows who/when/next, ✓ Done, idle rounds drop off; v1.6 (23/11/26): Admin brings through 2027 veg fields only + lists veg fields with no runs; v1.5 own irrigation-relay; v1.4 run maps (Admin upload → map + next run for staff and supervisors); v1.3 priority sort on the Sort button — irrigation.abreys.app
    Masters (re-read every load, never copied): FieldPlan.html (fields, estates,
    zones, cropping, water rates, isOurs/zone rules) and Omnia via the relay
    (varieties, onion types, working areas, field names).
@@ -687,6 +692,141 @@ function filtersHtml(all){
     +(S.sortK?'<button class="btn o sm" onclick="S.sortK=\'\';render()">↺ default order</button>':'')+'</div>';
 }
 
+/* ═══ SOIL MOISTURE PROBES (Soil Moisture Sense / IrriMAX Live) + GRAHAM'S WEEKLY RECS ═══════════════
+   Probes: each field is linked (Admin page) to its IrriMAX graph. The irrigation-probes worker holds the
+   API key and returns the latest reading with the full / refill / stress lines and the last 7 days.
+   Records sheet: a little graph next to the field (blue = full, red = refill) and a blue "Probe" day =
+   when the line will reach refill at the rate it is drying. Tap the little graph for the real IrriMAX graph.
+   Graham: drop the weekly "Potato Recommendations" spreadsheets on the Admin page — his IRRIGATION column
+   ("Due", "Due in 7 days", "Repeat at 4 day interval", "SMD 8-10mm"…) is put on each field and his
+   "start" overrides the day-count prediction for that week. */
+var PROBE_URL=new URLSearchParams(location.search).get('probes')||'https://irrigation-probes.matt-6c6.workers.dev/';
+var PROBES={},PR_LOADING=false,PR_T=0,PR_WHY='';
+try{var _pk=JSON.parse(localStorage.getItem('irr_probes')||'null');if(_pk&&_pk.d){PROBES=_pk.d;PR_T=_pk.t||0;}}catch(e){}
+function probeCfg(mk){var C=cfg();return C.probe||(mk?(C.probe={}):{});}
+function probePath(s){s=String(s||'').trim();if(!s)return '';
+  var m=/[?&]path=([^&#]+)/.exec(s);if(m)s=m[1];else if(s.indexOf('#')>=0)s=s.slice(s.indexOf('#')+1);
+  s=s.replace(/^\/?g\//,'').replace(/\+/g,' ');try{s=decodeURIComponent(s);}catch(e){}
+  return s.replace(/:y(?=\/|$)/g,'').replace(/^\/+/,'').trim();}
+async function probeFetch(path,fresh){var r=await fetch(PROBE_URL+'last?p='+encodeURIComponent(path)+(fresh?'&fresh=1':''));var j=await r.json().catch(function(){return {ok:false,error:'no answer ('+r.status+')'};});if(!j.ok)throw new Error(j.error||'error');return j;}
+async function loadProbes(force){
+  if(PR_LOADING||PREVIEW)return;var P=probeCfg(),ks=Object.keys(P);if(!ks.length)return;
+  PR_LOADING=true;PR_WHY='';var n=0;
+  for(var i=0;i<ks.length;i++){var k=ks[i];try{PROBES[k]=await probeFetch(P[k]);n++;}catch(e){PROBES[k]={ok:false,error:String(e.message||e),p:P[k]};PR_WHY=String(e.message||e);}}
+  PR_T=Date.now();PR_LOADING=false;try{localStorage.setItem('irr_probes',JSON.stringify({t:PR_T,d:PROBES}));}catch(e){}
+  if(n||force)render();
+}
+function probesTick(){if(!PR_LOADING&&Date.now()-PR_T>30*6e4&&Object.keys(probeCfg()).length)setTimeout(function(){loadProbes();},50);}
+function probeOf(k){var p=probeCfg()[k],d=PROBES[k];return p&&d&&d.ok&&d.p===p?d:null;}
+// when the summed line reaches refill at the rate it has been drying since its last top-up (null = not drying)
+function probeDue(d){
+  if(!d||!(d.refill>0))return null;var T=today();if(d.v<=d.refill)return T;
+  var H=(d.hist||[]).map(function(x){return [new Date(x[0].replace(' ','T')).getTime(),x[1]];}).filter(function(x){return x[0]>Date.now()-3*864e5;});
+  if(H.length<4)return null;var mi=0;H.forEach(function(x,i){if(x[1]>=H[mi][1])mi=i;});H=H.slice(mi);if(H.length<4)return null;   // from the last peak (rain / irrigation) on
+  var n=H.length,sx=0,sy=0,sxx=0,sxy=0,t0=H[0][0];H.forEach(function(x){var t=(x[0]-t0)/864e5;sx+=t;sy+=x[1];sxx+=t*t;sxy+=t*x[1];});
+  var sl=(n*sxy-sx*sy)/(n*sxx-sx*sx);if(!(sl<-0.3))return null;                                    // mm per day; slower than 0.3 = not really drying
+  var days=Math.ceil((d.v-d.refill)/-sl);return days>21?null:addDays(T,days);
+}
+function probeZone(d){return d.v>d.full?'wet':d.v>=d.refill?'ok':d.v>=d.stress?'dry':'stress';}
+function probeSpark(k,w,h){var d=probeOf(k);w=w||74;h=h||26;
+  if(!d){var e=PROBES[k];return probeCfg()[k]?'<span class="prsp none" onclick="event.stopPropagation();openProbe('+jsq(k)+')" title="'+esc(e&&e.error?'Probe: '+e.error:'Probe: loading…')+'">'+(e&&e.error?'⚠':'…')+'</span>':'';}
+  var vs=(d.hist||[]).map(function(x){return x[1];});if(!vs.length)vs=[d.v];
+  var lo=Math.min.apply(null,vs.concat([d.stress||d.refill]))-2,hi=Math.max.apply(null,vs.concat([d.full]))+2,Y=function(v){return (h-2-(v-lo)/(hi-lo)*(h-4)).toFixed(1);};
+  var pts=vs.map(function(v,i){return (vs.length>1?i/(vs.length-1)*(w-6):w-6).toFixed(1)+','+Y(v);}).join(' ');
+  var z=probeZone(d),col={wet:'#2f6fd1',ok:'#2e8b57',dry:'#d9822b',stress:'#c62828'}[z];
+  return '<svg class="prsp" width="'+w+'" height="'+h+'" viewBox="0 0 '+w+' '+h+'" preserveAspectRatio="none" onclick="event.stopPropagation();openProbe('+jsq(k)+')"><title>Probe '+fmt(d.v,1)+d.unit+' · full '+d.full+' · refill '+d.refill+' · stress '+d.stress+' ('+d.t.slice(8,10)+'/'+d.t.slice(5,7)+' '+d.t.slice(11,16)+') — tap for the IrriMAX graph</title>'
+    +'<rect x="0" y="0" width="'+w+'" height="'+h+'" rx="4" fill="#fff" stroke="#e3dfd3"/>'
+    +'<line x1="2" x2="'+(w-2)+'" y1="'+Y(d.full)+'" y2="'+Y(d.full)+'" stroke="#2f6fd1" stroke-width="1"/>'
+    +'<line x1="2" x2="'+(w-2)+'" y1="'+Y(d.refill)+'" y2="'+Y(d.refill)+'" stroke="#c62828" stroke-width="1" stroke-dasharray="3 2"/>'
+    +(d.stress?'<line x1="2" x2="'+(w-2)+'" y1="'+Y(d.stress)+'" y2="'+Y(d.stress)+'" stroke="#d9822b" stroke-width=".8" stroke-dasharray="1 2"/>':'')
+    +'<polyline points="'+pts+'" fill="none" stroke="#333" stroke-width="1.3"/>'
+    +'<circle cx="'+(w-6)+'" cy="'+Y(d.v)+'" r="2.8" fill="'+col+'"/></svg>';
+}
+async function openProbe(k){
+  var p=probeCfg()[k],d=probeOf(k),e=PROBES[k],due=d&&probeDue(d);
+  modal('<h2>'+esc(fName(k))+' — soil moisture</h2>'
+    +(d?'<div class="small" style="margin-bottom:8px"><b>'+fmt(d.v,1)+' '+esc(d.unit)+'</b> at '+d.t.slice(8,10)+'/'+d.t.slice(5,7)+' '+d.t.slice(11,16)+' · full <b style="color:#2f6fd1">'+d.full+'</b> · refill <b style="color:#c62828">'+d.refill+'</b> · stress <b style="color:#d9822b">'+d.stress+'</b>'
+      +' · '+({wet:'above full',ok:'between full and refill',dry:'below refill',stress:'below stress'}[probeZone(d)])+(due?' · <b>reaches refill ~'+dm(due)+'</b>':' · not drying towards refill')+'</div>'
+      :'<div class="banner warn">'+esc(e&&e.error?e.error:'No reading yet')+'</div>')
+    +'<div id="prImg" class="muted small" style="min-height:200px">Fetching the IrriMAX graph…</div>'
+    +'<div class="muted small" style="margin-top:6px">Graph: '+esc(p||'')+'</div>'
+    +'<div style="display:flex;gap:8px;margin-top:10px"><button class="btn o" style="flex:1" onclick="closeModal()">Close</button><button class="btn" onclick="probeRefresh('+jsq(k)+')">↻ Latest reading</button></div>');
+  try{var r=await fetch(PROBE_URL+'png?p='+encodeURIComponent(p)+'&days=14&w='+Math.min(1200,Math.max(400,innerWidth-60))+'&h=520');if(!r.ok)throw new Error('graph not available ('+r.status+')');
+    var u=URL.createObjectURL(await r.blob()),el=document.getElementById('prImg');if(el)el.innerHTML='<img src="'+u+'" style="width:100%;border-radius:6px;border:1px solid var(--bd)">';}
+  catch(x){var el2=document.getElementById('prImg');if(el2)el2.textContent=String(x.message||x);}
+}
+async function probeRefresh(k){try{PROBES[k]=await probeFetch(probeCfg()[k],true);toast('Updated');}catch(e){toast(String(e.message||e));}render();openProbe(k);}
+
+/* ── Graham's weekly recommendations ── */
+function graCfg(mk){var C=cfg();return C.gra||(mk?(C.gra={}):{});}
+function graOf(k){var g=graCfg()[k];if(!g)return null;var T=today();return dDiff(g.d,T)<=9&&dDiff(g.d,T)>=-1?g:null;}   // a week's sheet counts until the next one (plus a couple of days)
+function graRead(txt,d){var t=String(txt||'').replace(/\s+/g,' ').trim(),o={txt:t},m;
+  if(!t)return null;
+  if(/^due\b(?!\s*in)/i.test(t)||/start (now|asap)|irrigate now/i.test(t))o.due=d;
+  else if((m=/due in (\d+)(?:\s*-\s*(\d+))? ?days?/i.exec(t)))o.due=addDays(d,+m[1]);
+  if((m=/repeat (?:at|every) (\d+) ?day/i.exec(t)))o.iv=+m[1];
+  if(/^irrigating/i.test(t))o.on=1;
+  if(/out of scab/i.test(t))o.os=1;
+  return o;}
+var GRA_UP=null;
+async function graUpload(inp){
+  var files=[...inp.files];if(!files.length)return;GRA_UP={busy:1,res:[]};render();
+  var veg=liveVeg();
+  for(var fi=0;fi<files.length;fi++){var file=files[fi];
+    try{var buf=await file.arrayBuffer(),names=await xlsxSheetNames(buf);
+      // the latest week = the sheet with the highest week number (else the last sheet)
+      var best=names[names.length-1],bw=-1;names.forEach(function(n){var m=/wk\s*(\d+)/i.exec(n);if(m&&+m[1]>=bw){bw=+m[1];best=n;}});
+      var d=graSheetDate(best)||today(),rows=await xlsxSheetRows(buf,best),hit=0,miss=[];
+      var ci=-1,inT=false,est='';
+      rows.forEach(function(r){r=r||[];var a=String(r[0]==null?'':r[0]).trim();
+        if(/^field$/i.test(a)){ci=r.findIndex(function(x){return /^irrigation/i.test(String(x||'').trim());});inT=ci>0;return;}
+        if(!inT||!a)return;if(/^general comments/i.test(a)){inT=false;return;}
+        var ha=r[1];if(ha==null||ha===''||isNaN(+ha)){est=a;return;}                       // a farm/estate line
+        var o=graRead(r[ci],d);if(!o)return;
+        var k=graMatch(a,est,veg)||(/fleeced|\bpart\b/i.test(a)&&est?graMatch(est,'',veg):null);   // "Part fleeced" rows sit under the field's own name
+        if(!k){miss.push(a+(est?' ('+est+')':''));return;}
+        o.d=d;o.src=best;o.nm=a;graCfg(1)[k]=o;hit++;});
+      GRA_UP.res.push({file:file.name,sheet:best,hit:hit,miss:miss});
+    }catch(e){GRA_UP.res.push({file:file.name,err:String(e.message||e)});}}
+  GRA_UP.busy=0;inp.value='';cfgTouch();
+}
+function graSheetDate(n){var M={jan:1,feb:2,mar:3,apr:4,may:5,jun:6,jul:7,aug:8,sep:9,oct:10,nov:11,dec:12},m=/(\d{1,2})(?:st|nd|rd|th)?\s+([a-z]{3})[a-z]*/i.exec(n);if(!m||!M[m[2].toLowerCase()])return null;
+  var T=today(),y=+T.slice(0,4),c=[y-1,y,y+1].map(function(Y){return Y+'-'+String(M[m[2].toLowerCase()]).padStart(2,'0')+'-'+String(m[1]).padStart(2,'0');});
+  c.sort(function(a,b){return Math.abs(dDiff(a,T))-Math.abs(dDiff(b,T));});return c[0];}
+function graMatch(name,est,veg){var best=null,bs=0,second=0;
+  veg.forEach(function(f){var s=rmNameScore(name,f.field,f.estate);if(est&&(rmNameScore(est,f.estate)>0.7))s+=0.05;if(s>bs){second=bs;bs=s;best=f;}else if(s>second)second=s;});
+  return best&&bs>=0.75&&bs-second>=0.04?key(best):null;}
+
+/* ── Admin cards ── */
+function vProbeAdmin(){
+  var P=probeCfg(),veg=liveVeg(),fopts=veg.map(function(f){return '<option value="'+esc(f.field+' — '+f.estate)+'">';}).join('');
+  var rows=Object.keys(P).sort(function(a,b){return fName(a)<fName(b)?-1:1;}).map(function(k){var d=probeOf(k),e=PROBES[k];
+    return '<tr><td><b>'+esc(fName(k))+'</b></td><td>'+probeSpark(k)+'</td><td class="small">'+(d?fmt(d.v,1)+d.unit+' · full '+d.full+' · refill '+d.refill+(probeDue(d)?' · <b>refill ~'+dm(probeDue(d))+'</b>':''):'<span class="muted">'+esc(e&&e.error||'not read yet')+'</span>')+'<div class="muted" style="font-size:10.5px">'+esc(P[k])+'</div></td>'
+      +'<td><button class="btn o sm" onclick="probeDel('+jsq(k)+')">Remove</button></td></tr>';}).join('');
+  return '<div class="card"><h3>💧 Soil moisture probes</h3><div class="pad small">'
+    +'<div class="muted" style="margin-bottom:8px">Link a field to its IrriMAX Live graph: open the graph on sms.irrimaxlive.com, copy the address from the browser (or the link from Tim\'s email) and paste it here. The Records page then shows a little graph next to the field and a blue <b>Probe</b> day when it will reach refill.</div>'
+    +'<div class="tw"><table><thead><tr><th>Field</th><th>Last 7 days</th><th>Reading</th><th></th></tr></thead><tbody>'+(rows||'<tr><td colspan="4" class="muted">No probes linked yet.</td></tr>')+'</tbody></table></div>'
+    +'<div class="filters" style="margin-top:8px"><input id="prF" list="prFs" placeholder="field…" style="min-width:220px"><datalist id="prFs">'+fopts+'</datalist>'
+    +'<input id="prL" placeholder="paste the IrriMAX graph link…" style="min-width:320px;flex:1"><button class="btn sm" onclick="probeAdd()">+ Link</button>'
+    +(Object.keys(P).length?'<button class="btn o sm" onclick="loadProbes(true)">↻ Read all now</button>':'')+'</div>'
+    +(PR_LOADING?'<div class="muted">Reading the probes…</div>':'')+'</div></div>';
+}
+async function probeAdd(){var k=admKeyFromText(document.getElementById('prF').value),p=probePath(document.getElementById('prL').value);
+  if(!k){toast('Pick a field from the list');return;}if(!/\.gsk$/i.test(p)){toast('That doesn’t look like an IrriMAX graph link (it should end .gsk)');return;}
+  toast('Checking the probe…');try{PROBES[k]=await probeFetch(p,true);}catch(e){toast('Probe site: '+(e.message||e));return;}
+  probeCfg(1)[k]=p;cfgTouch();toast(fName(k)+' linked — '+fmt(PROBES[k].v,1)+PROBES[k].unit);}
+function probeDel(k){if(!confirm('Unlink the probe from '+fName(k)+'?'))return;delete probeCfg()[k];delete PROBES[k];cfgTouch();}
+function vGrahamAdmin(){
+  var G=graCfg(),cur=Object.keys(G).filter(function(k){return graOf(k);}),src={};cur.forEach(function(k){src[G[k].src]=1;});
+  var res=GRA_UP&&GRA_UP.res?GRA_UP.res.map(function(r){return '<div style="margin-top:6px">'+(r.err?'<b style="color:var(--r2)">'+esc(r.file)+': '+esc(r.err)+'</b>':'<b>'+esc(r.sheet)+'</b> — '+r.hit+' fields updated'
+      +(r.miss.length?'<div class="muted">Not matched (no 2027 veg field with that name): '+esc(r.miss.join(', '))+'</div>':''))+'</div>';}).join(''):'';
+  return '<div class="card"><h3>📋 Graham\'s weekly recommendations</h3><div class="pad small">'
+    +'<div class="muted" style="margin-bottom:8px">Save the spreadsheets from Tuesday\'s <i>Potato Recommendations Week NN</i> emails (Wretham, Pickenham, Euston…) and choose them here — you can pick several at once. The newest week in each file is read: his IRRIGATION column goes on each field, and <b>Due</b> / <b>Due in N days</b> show as <b>Graham said start</b> on the Records page in place of the day-count prediction.</div>'
+    +'<div style="margin-bottom:8px">In use now: <b>'+cur.length+'</b> fields'+(cur.length?' from '+esc(Object.keys(src).join(', ')):'')+'</div>'
+    +'<label class="btn" style="display:inline-block">⬆ Choose Graham\'s spreadsheets<input type="file" accept=".xlsx" multiple style="display:none" onchange="graUpload(this)"></label>'
+    +(GRA_UP&&GRA_UP.busy?' <span class="muted">Reading…</span>':'')+res+'</div></div>';
+}
+
 /* ── VIEW: Planner (day grid + list) ───────────────────────────────────── */
 /* ── RECORDS SHEET — the Excel-style day grid ───────────────────────────
    Pred start (red) appears on the predicted day; type any amount in any day to plan it;
@@ -704,22 +844,28 @@ function vSheet(){
     // only an overdue prediction is held back while it's being watered
     var going=!!(run&&run.running&&run.running.length);
     var showPred=s.st!==9&&!s.missed.length&&!s.g.some(function(x){return x[0]>=T;})&&!(going&&s.dueIso&&s.dueIso<=T);
-    var pred=showPred&&s.dueIso?(s.dueIso<T?T:s.dueIso):null;
+    var gr=ro?null:graOf(k),grD=gr&&(gr.due||(gr.iv&&s.last?addDays(s.last,gr.iv):null)),pdue=null;
+    if(gr&&grD&&!gr.on){pdue=grD;}                                                    // Graham's word beats the day count
+    var pred=showPred?(pdue?(pdue<T?T:pdue):s.dueIso?(s.dueIso<T?T:s.dueIso):null):null,predG=!!pdue;
+    var pb=ro?null:probeOf(k),pbD=pb&&!going?probeDue(pb):null;
     var cells=days.map(function(d){
       var c='',t='',cl=(d===T?'tday':'')+(new Date(d+'T12:00:00').getDay()===1?' wk':'');
       if(pass[d]!=null){c='done'+(pass[d]<=MIN_MM?' low':'');t=fmt(pass[d],0)+(run&&run.pid&&!run.complete&&d===run.start.slice(0,10)?' ▶':'');}
       else if(plan[d]!=null){t=plan[d];c=d>=T?'plan':(s.missed.indexOf(d)>=0?'miss':'plan old');}
-      else if(pred===d){c='pred';t=s.dueIso<T?'Pred start '+(dDiff(s.dueIso,T))+'d over':'Pred start';}
+      else if(pred===d){c='pred'+(predG?' gra':'');t=predG?'Graham said start'+(pdue<T?' ('+dm(pdue)+')':''):s.dueIso<T?'Pred start '+(dDiff(s.dueIso,T))+'d over':'Pred start';if(pbD===d)t+=' · Probe';}
+      else if(pbD===d){c='probe';t='Probe';}
       return '<td class="sc '+cl+' '+c+'" data-k="'+esc(k)+'" data-d="'+d+'">'+t+'</td>';}).join('');
     var pr=s.pr,st=s.st===9?'fin':s.os?'scab':'';
     return '<tr'+(s.st===9?' class="finrow"':'')+'><td class="fn shf">'
       +'<button class="pri '+(pr||'none')+'" '+(ro?'disabled':'onclick="cyclePrio('+jsq(k)+')"')+' title="priority — tap to change"></button>'
       +'<div class="fnm"><span class="lnk2" onclick="openField('+jsq(k)+')">'+esc(f.field)+'</span><div class="sub">'+esc(s.c)+(s.sub?' · '+esc(subOf(f)):'')+'</div>'
-      +'<div class="muted" style="font-size:10.5px">'+esc(f.estate)+' · '+fmt(acres(f),0)+'ac'+(s.last?' · last '+dm(s.last):'')+'</div></div>'
+      +'<div class="muted" style="font-size:10.5px">'+esc(f.estate)+' · '+fmt(acres(f),0)+'ac'+(s.last?' · last '+dm(s.last):'')+'</div>'
+      +(gr?'<div class="gra" title="Graham '+esc(gr.src||'')+'">Graham '+dm(gr.d)+': '+esc(gr.txt)+'</div>':'')+'</div>'
+      +(ro?'':probeSpark(k))
       +(ro?'':'<select class="stsel '+st+'" onchange="setState('+jsq(k)+',this.value)"><option value=""'+(st===''?' selected':'')+'>—</option><option value="scab"'+(st==='scab'?' selected':'')+'>Out of scab</option><option value="fin"'+(st==='fin'?' selected':'')+'>Finished</option></select>')
       +'</td>'+cells+'</tr>';
   }).join('');
-  var key='<div class="shkey small"><span class="sc pred">Pred start</span> predicted from warning days · <span class="sc plan">20</span> amount planned · <span class="sc miss">20</span> day gone, not started · <span class="sc done">22</span> applied by the team'
+  var key='<div class="shkey small"><span class="sc pred">Pred start</span> predicted from warning days · <span class="sc plan">20</span> amount planned · <span class="sc miss">20</span> day gone, not started · <span class="sc done">22</span> applied by the team · <span class="sc pred gra">Graham said start</span> from his weekly sheet · <span class="sc probe">Probe</span> probe reaches refill (little graph: blue full, red refill — tap it)'
     +(ro?'':' · tap a day to type an amount (empty = clear) · <b>Tab</b> moves right, <b>Enter</b> down')+'</div>';
   return '<div class="card"><h3>Irrigation sheet <span class="muted small" style="font-weight:400">'+R.list.length+' fields</span>'
     +'<button class="btn sm'+(window._shDirty?'':' o')+'" onclick="resortSheet()" title="put the fields in order now">↕ Sort'+(window._shDirty?' (colours changed)':'')+'</button>'
@@ -1028,6 +1174,7 @@ function machUse(id,on){var C=cfg();C.machOff=C.machOff||{};if(on)delete C.machO
 // Minimal .xlsx reader (no libraries): unzips with the built-in DecompressionStream and
 // returns one sheet as an array of row arrays (strings/numbers). Works in browsers and
 // Cloudflare Workers. Used for the Checklist App's AssetList.xlsx.
+function xlsxSheetNames(buf) { return xlsxSheetRows(buf, null); }
 async function xlsxSheetRows(buf, sheetName) {
   const u8 = new Uint8Array(buf), dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
   let eocd = -1;
@@ -1053,8 +1200,9 @@ async function xlsxSheetRows(buf, sheetName) {
   let rid = null;
   for (const m of wb.matchAll(/<sheet\b[^>]*>/g)) {
     const nm = /name="([^"]*)"/.exec(m[0]), id = /r:id="([^"]*)"/.exec(m[0]);
-    if (nm && unx(nm[1]).trim() === sheetName.trim()) rid = id && id[1];
+    if (nm && sheetName != null && unx(nm[1]).trim() === sheetName.trim()) rid = id && id[1];
   }
+  if (sheetName == null) return [...wb.matchAll(/<sheet\b[^>]*>/g)].map(m => unx((/name="([^"]*)"/.exec(m[0]) || ['', ''])[1]));   // no sheet asked for = list the sheet names
   if (!rid) throw new Error('sheet "' + sheetName + '" not found');
   let target = null;
   for (const m of rels.matchAll(/<Relationship\b[^>]*>/g)) if (m[0].indexOf('Id="' + rid + '"') >= 0) target = /Target="([^"]*)"/.exec(m[0])[1];
@@ -1794,6 +1942,9 @@ function admRelink(O){var vk={};liveVeg().forEach(function(f){vk[key(f)]=1;});va
   if(n){admKeep();setTimeout(function(){toast(n+' more group'+(n===1?'':'s')+' matched to their field');},300);}}
 function vAdmin(){
   if(!canConfigure())return '<div class="banner info">The Admin page is for supervisors, managers and the office.</div>';
+  return vGrahamAdmin()+vProbeAdmin()+vAdminRuns();
+}
+function vAdminRuns(){
   if(!ADM){try{var kept=JSON.parse(localStorage.getItem('irr_adm')||'null');if(kept&&kept.out&&Date.now()-kept.t<14*864e5){ADM={out:kept.out,file:kept.file,restored:kept.t};admRelink(ADM.out);}}catch(e){}}
   var R=RUNMAP,cur=R?'<b>'+Object.keys(R.fields).length+'</b> fields with run maps · from <b>'+esc(R.src||'?')+'</b>'+(R.t?' · published '+new Date(R.t).toLocaleString('en-GB',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'')+(R.by?' by '+esc(first(nameOf(R.by))):'')+(RUNMAP_SRC==='live'?'':' <span class="muted">('+esc(RUNMAP_SRC)+')</span>'):'<span class="muted">No run maps published yet.</span>';
   var h='<div class="card"><h3>🗺 Run maps</h3><div class="pad small">'
@@ -1898,6 +2049,7 @@ function setSeason(y){S.season=y;ZMAP=null;S.st='';render();}
 function render(){
   if(!FP||!LOCAL)return;
   try{ensureAuto();}catch(e){}
+  try{probesTick();}catch(e){}
   var u=user();
   document.getElementById('who').textContent=u?u.name.split(' ')[0]:'Sign in';paintLive();
   document.getElementById('seasonSeg').innerHTML=[[LIVE_YR,LIVE_YR+' live'],['2026','2026 records']].map(function(x){return '<button class="'+(S.season===x[0]?'on':'')+'" onclick="setSeason(\''+x[0]+'\')">'+x[1]+'</button>';}).join('');
