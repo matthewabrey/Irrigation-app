@@ -12,6 +12,10 @@
 //   GET /weather?n=LOGGER&days=2
 //                           → a weather station / rain gauge: hourly rain, temperature, humidity, wind, sun, ETo
 //                             (whatever that station records; broken sensors are dropped)
+//   GET /graphs             → every current IrriMAX graph (not Archives) with its full / refill / stress lines,
+//                             so "Find probes automatically" links each probe straight to its graph.
+//                             Needs the optional secrets IRRIMAX_USER and IRRIMAX_PASS (the website login):
+//                             the API has no "list graphs" command, so this signs in like the website does.
 //   GET /                   → "ok" check
 //
 // GRAPHPATH is the graph's path as in Tim Blyth's email, e.g. Onions/Pickenham/Abrey66 North Sookie OW Onions.gsk
@@ -27,7 +31,7 @@ export default {
     if (request.method === 'OPTIONS') return new Response(null, { headers: { ...cors, 'Access-Control-Allow-Methods': 'GET', 'Access-Control-Max-Age': '86400' } });
     const url = new URL(request.url);
     const json = (o, s) => new Response(JSON.stringify(o), { status: s || 200, headers: { ...cors, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
-    if (url.pathname === '/' || url.pathname === '') return json({ ok: true, key: !!env.IRRIMAX_KEY, service: 'irrigation-probes' });
+    if (url.pathname === '/' || url.pathname === '') return json({ ok: true, key: !!env.IRRIMAX_KEY, login: !!(env.IRRIMAX_USER && env.IRRIMAX_PASS), service: 'irrigation-probes' });
     if (!okOrigin) return json({ ok: false, error: 'Only the irrigation app can use this' }, 403);
     if (!env.IRRIMAX_KEY) return json({ ok: false, error: 'IRRIMAX_KEY is not set on this worker' }, 500);
     const KEY = '&key=' + encodeURIComponent(env.IRRIMAX_KEY);
@@ -59,6 +63,36 @@ export default {
       return list;
     };
     const isSoil = l => l.sens.some(z => /Soil Water Content/i.test(z.type));
+
+    if (url.pathname === '/graphs') {
+      if (!env.IRRIMAX_USER || !env.IRRIMAX_PASS) return json({ ok: false, error: 'IRRIMAX_USER / IRRIMAX_PASS not set — graphs can’t be listed' }, 404);
+      const ck = new Request('https://irr-probes.internal/graphs');
+      const hit = await caches.default.match(ck);
+      if (hit && !url.searchParams.get('fresh')) return json(await hit.json());
+      const SITE = 'https://' + (env.IRRIMAX_HOST || 'sms.irrimaxlive.com');
+      try {
+        const jar = {}, keep = r => { const sc = typeof r.headers.getSetCookie === 'function' ? r.headers.getSetCookie() : (r.headers.get('set-cookie') || '').split(/,(?=\s*[^;,=\s]+=)/); sc.forEach(c => { const kv = c.split(';')[0].trim(), i = kv.indexOf('='); if (i > 0) jar[kv.slice(0, i)] = kv.slice(i + 1); }); };
+        const ck2 = () => Object.keys(jar).map(k => k + '=' + jar[k]).join('; ');
+        keep(await fetch(SITE + '/', { redirect: 'manual' }));                                  // session cookie first, as a browser would
+        const fd = new FormData(); fd.append('username', env.IRRIMAX_USER); fd.append('password', env.IRRIMAX_PASS);
+        const si = await fetch(SITE + '/?cmd=signin&tz=0', { method: 'POST', body: fd, redirect: 'manual', headers: { Cookie: ck2() } });
+        keep(si);
+        const msg = (await si.text()).trim();
+        if (msg) throw new Error('sign-in refused: ' + msg.replace(/<[^>]+>/g, '').slice(0, 150));      // the website answers nothing when it works
+        const cookie = ck2();
+        const H = { Cookie: cookie };
+        const ad = await fetch(SITE + '/?cmd=getalldata&uid=&tz=0&embed=0&mobile=0', { method: 'POST', headers: H });
+        const all = await ad.json();
+        if (!all || !all.user) throw new Error('signed in but no account data');
+        const sd = await (await fetch(SITE + '/?cmd=getsharedata&uid=' + all.user.id, { method: 'POST', headers: H })).json();
+        const sdb = {}; (sd.sdbs || []).forEach(x => { sdb[x.id] = x.path; });
+        const graphs = (sd.graphs || []).filter(g => !/^Archives\//i.test(g.path) && /\.(gsk|gt)$/i.test(g.path))
+          .map(g => ({ path: g.path, sdb: sdb[g.sdbid] || '', full: g.fv, refill: g.rv, stress: g.sv, last: g.lv, lat: g.lat, lon: g.lng }));
+        const out = { ok: true, graphs, at: Date.now() };
+        ctx.waitUntil(caches.default.put(ck, new Response(JSON.stringify(out), { headers: { 'Cache-Control': 'max-age=21600' } })));
+        return json(out);
+      } catch (e) { return json({ ok: false, error: String(e.message || e) }, 502); }
+    }
 
     if (url.pathname === '/probes') {
       let list; try { list = await loggers(url.searchParams.get('fresh')); } catch (e) { return json({ ok: false, error: e.message }, 502); }
