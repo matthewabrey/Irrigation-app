@@ -208,7 +208,7 @@ span.prsp.none{width:22px;text-align:center;color:var(--mu,#999)}
 
 <script>
 /* ═══════════════════════════════════════════════════════════════════════════
-   ABREYS IRRIGATION — v2.8 (15/12/26): field areas shown in hectares (water totals stay in ac-in); v2.7 (15/12/26): probe graph zoom (+/−, double-tap, Ctrl+wheel, drag), days to show, full screen; v2.6 (15/12/26): probes linked by name switch to their IrriMAX graph (lines) automatically; v2.5 (15/12/26): probe fuel-gauge dial next to each field (tap = full IrriMAX graph); v2.4 (15/12/26): Find probes links each probe straight to its IrriMAX graph (full/refill lines); weather stations use their IrriMAX names; v2.3 (15/12/26): Weather tab (every IrriMAX station: last 48 h, then pick a station and days); v2.2 (15/12/26): Admin finds every probe automatically (by location / name) and matches pasted graph links in bulk; v2.1 (15/12/26): soil moisture probes (little graph + Probe day, via irrigation-probes worker) and Graham's weekly recs upload on Admin; v2.0 (04/12/26): groups on one field are put together as one map (Part A / Part B, runs B1…), linked together on Admin with tick boxes; v1.9 Admin keeps links; v1.8 (04/12/26): field sheet Runs card (order + tap-to-enlarge map, or ‘no run map linked’); v1.7 (01/12/26): Supervisor in-progress shows who/when/next, ✓ Done, idle rounds drop off; v1.6 (23/11/26): Admin brings through 2027 veg fields only + lists veg fields with no runs; v1.5 own irrigation-relay; v1.4 run maps (Admin upload → map + next run for staff and supervisors); v1.3 priority sort on the Sort button — irrigation.abreys.app
+   ABREYS IRRIGATION — v3.0 (15/12/26): plan-a-move shows the field's run map (run to start in yellow); staff see what else is running on their estate and can take a move; v2.9 (15/12/26): run-map boundaries matched by crop too (Barn Breck ≠ Barn Breck Palgrave), warning when a field's parts are far apart; v2.8 (15/12/26): field areas shown in hectares (water totals stay in ac-in); v2.7 (15/12/26): probe graph zoom (+/−, double-tap, Ctrl+wheel, drag), days to show, full screen; v2.6 (15/12/26): probes linked by name switch to their IrriMAX graph (lines) automatically; v2.5 (15/12/26): probe fuel-gauge dial next to each field (tap = full IrriMAX graph); v2.4 (15/12/26): Find probes links each probe straight to its IrriMAX graph (full/refill lines); weather stations use their IrriMAX names; v2.3 (15/12/26): Weather tab (every IrriMAX station: last 48 h, then pick a station and days); v2.2 (15/12/26): Admin finds every probe automatically (by location / name) and matches pasted graph links in bulk; v2.1 (15/12/26): soil moisture probes (little graph + Probe day, via irrigation-probes worker) and Graham's weekly recs upload on Admin; v2.0 (04/12/26): groups on one field are put together as one map (Part A / Part B, runs B1…), linked together on Admin with tick boxes; v1.9 Admin keeps links; v1.8 (04/12/26): field sheet Runs card (order + tap-to-enlarge map, or ‘no run map linked’); v1.7 (01/12/26): Supervisor in-progress shows who/when/next, ✓ Done, idle rounds drop off; v1.6 (23/11/26): Admin brings through 2027 veg fields only + lists veg fields with no runs; v1.5 own irrigation-relay; v1.4 run maps (Admin upload → map + next run for staff and supervisors); v1.3 priority sort on the Sort button — irrigation.abreys.app
    Masters (re-read every load, never copied): FieldPlan.html (fields, estates,
    zones, cropping, water rates, isOurs/zone rules) and Omnia via the relay
    (varieties, onion types, working areas, field names).
@@ -1615,15 +1615,19 @@ function openPlan(o){
   modal('<div style="display:flex;align-items:start"><h2 style="flex:1">'+(ex?'Edit move':'Plan a move')+'</h2><button class="x" style="font-size:20px;color:var(--tx3)" onclick="closeModal()">✕</button></div><div class="form">'
     +'<div><label>Machine</label><select id="plM" onchange="plMachChange()">'+machOptions(M,o.m,inE)+'</select></div>'
     +'<div><label>Move to field</label><select id="plK" onchange="plFieldChange()"><option value="">pick…</option>'+F.map(function(f){var kk=key(f),s=stat(f);return '<option value="'+esc(kk)+'"'+(kk===k?' selected':'')+'>'+esc(f.field)+' ('+s.lab.split(' —')[0]+')</option>';}).join('')+'</select></div>'
-    +'<div class="row2"><div><label>Run</label><input id="plR" inputmode="decimal" autocomplete="off" value="'+esc(o.run||(k?nextRun(k,true):''))+'"></div><div><label>Runs in field</label><input id="plN" type="number" inputmode="numeric" value="'+(k&&runsOf(k)||'')+'" placeholder="?"></div></div>'
+    +'<div class="row2"><div><label>Run</label><input id="plR" inputmode="decimal" autocomplete="off" oninput="plMapUpd()" value="'+esc(o.run||(k?nextRun(k,true):''))+'"></div><div><label>Runs in field</label><input id="plN" type="number" inputmode="numeric" value="'+(k&&runsOf(k)||'')+'" placeholder="?"></div></div>'
     +'<div class="row2"><div><label>Staff</label><select id="plE"><option value="">pick…</option>'+staff.map(function(e){return '<option value="'+esc(e)+'"'+(e===o.emp?' selected':'')+'>'+esc(nameOf(e))+'</option>';}).join('')+'</select></div><div><label>Move at</label><input id="plAt" type="time" value="'+esc(at)+'"></div></div>'
     +'<div class="row2"><div><label>Amount (mm)</label><input id="plMm" type="number" inputmode="decimal" value="'+(mm||'')+'"></div><div><label>Date</label><input id="plD" type="date" value="'+(o.d||today())+'"></div></div>'
     +(staff.length?'':'<div class="small" style="color:var(--r2)">No staff set up yet — add them under Settings → Team.</div>')
+    +'<div id="plMap">'+(k?plMapHtml(k,o.run||nextRun(k,true)):'')+'</div>'
     +'<div style="display:flex;gap:8px"><button class="btn" style="flex:1;padding:12px" onclick="plSave('+(ex?jsq(ex.id):'null')+')">'+(ex?'Save changes':'+ Add to tonight’s plan')+'</button>'+(ex?'<button class="btn r" onclick="delOp('+jsq(ex.id)+')">Delete</button>':'')+'</div></div>');
 }
 function plMachChange(){var ms=machState(document.getElementById('plM').value);if(ms.inAt&&ms.inAt>nowDT())document.getElementById('plAt').value=ms.inAt.slice(11,16);}
-function plFieldChange(){var k=document.getElementById('plK').value;if(!k)return;document.getElementById('plR').value=nextRun(k,true);document.getElementById('plN').value=runsOf(k)||'';
-  var s=stat(BYKEY[k]);if(!document.getElementById('plMm').value&&s.mm2)document.getElementById('plMm').value=s.mm2;}
+function plFieldChange(){var k=document.getElementById('plK').value;if(!k){document.getElementById('plMap').innerHTML='';return;}document.getElementById('plR').value=nextRun(k,true);document.getElementById('plN').value=runsOf(k)||'';
+  var s=stat(BYKEY[k]);if(!document.getElementById('plMm').value&&s.mm2)document.getElementById('plMm').value=s.mm2;plMapUpd();}
+// check before saying "move": the field and its run order, with the run to start in yellow
+function plMapHtml(k,run){var f=BYKEY[k];return '<div class="small" style="margin-top:2px"><b>Check:</b> '+esc(f?f.field+' ('+f.estate+')':k)+' — start <b>run '+esc(rid(run)||'?')+'</b></div>'+rmFieldBlock(k,run);}
+function plMapUpd(){var k=document.getElementById('plK').value,el=document.getElementById('plMap');if(el)el.innerHTML=k?plMapHtml(k,document.getElementById('plR').value):'';}
 function plSave(id){
   var g=function(x){return document.getElementById(x).value;};
   if(!g('plM')||!g('plK')){toast('Pick a machine and a field');return;}
@@ -1721,10 +1725,30 @@ function vStaff(){
   var T2=team(),sel='';
   if(myRole()==='sup'||myRole()==='mgr'){var st=Object.keys(T2).filter(function(e){return T2[e].r==='staff';});
     sel='<div class="filters"><span class="small muted">Showing the page for</span><select onchange="S.staffAs=this.value;render()"><option value="'+esc(u.emp)+'">me</option>'+st.map(function(e){return '<option value="'+esc(e)+'"'+(e===who?' selected':'')+'>'+esc(nameOf(e))+'</option>';}).join('')+'</select></div>';}
+  // everything else running on my estate(s), soonest finish first — "Take it" puts the next move on my list
+  var myE=((team()[who]||{}).est)||[],inMy=function(k){var f=BYKEY[k];if(!f||!myE.length)return true;return myE.some(function(e){return e===f.estate||(e==='Blakeney + Wretham'&&(f.estate==='Blakeney'||f.estate==='Wretham'));});};
+  var others=machines().map(function(m){return [m,machState(m.id)];}).filter(function(x){var c=x[1].cur;return c&&x[1].running&&c.emp!==who&&inMy(c.k);}).sort(function(a,b){return a[1].inAt<b[1].inAt?-1:1;});
+  var ot=others.map(function(x){var m=x[0],st=x[1],c=st.cur,nx=opList('plan').filter(function(p){return !p.done&&p.m===m.id&&p.d>=T;}).sort(function(a,b){return (a.d+a.at)<(b.d+b.at)?-1:1;})[0];
+    var mineNx=nx&&nx.emp===who;
+    return card('<div style="display:flex;align-items:center;gap:10px"><div style="flex:1"><b style="font-size:16px">'+esc(m.n)+'</b><div>'+esc(fName(c.k))+' · run '+c.run+(runsOf(c.k)?' of '+runsOf(c.k):'')+'</div>'
+      +'<div class="small muted">'+(nx?'next: '+esc(fName(nx.k))+' run '+esc(nx.run)+' · '+(nx.emp?esc(first(nameOf(nx.emp))):'nobody yet'):'no next move planned')+'</div></div>'
+      +'<div style="text-align:right"><div class="small muted">finishes</div><div style="font-family:var(--serif);font-weight:600;font-size:22px;color:var(--g1)">'+tShow(st.inAt)+'</div><div class="small">'+durShow(st.left)+' left</div></div></div>'
+      +'<div style="display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap">'+mapBtn(c.k,c.run)
+      +(mineNx?'<span class="badge c4">on your list</span>':'<button class="btn sm" onclick="takeMove('+jsq(m.id)+')">＋ I’ll move this one</button>')+'</div>','var(--bd2)');}).join('');
   return sel+'<h3 style="font-family:var(--serif);font-weight:600;font-size:20px;letter-spacing:-.4px;color:var(--tx);margin:4px 0 10px">'+esc(first(nameOf(who)))+'’s moves</h3>'+(mv||'<div class="muted pad">No moves planned for you.</div>')
     +'<h3 style="font-family:var(--serif);font-weight:600;font-size:20px;letter-spacing:-.4px;color:var(--tx);margin:18px 0 10px">Machines you’ve started</h3>'+(rn||'<div class="muted pad">None running.</div>')
-    +'<button class="btn o" style="width:100%;padding:12px;margin-top:8px" onclick="openStart(null)">+ Start a machine that wasn’t planned</button>';
+    +'<button class="btn o" style="width:100%;padding:12px;margin-top:8px" onclick="openStart(null)">+ Start a machine that wasn’t planned</button>'
+    +'<h3 style="font-family:var(--serif);font-weight:600;font-size:20px;letter-spacing:-.4px;color:var(--tx);margin:18px 0 4px">Also running on '+(myE.length?esc(myE.join(', ')):'the farm')+'</h3>'
+    +'<div class="small muted" style="margin-bottom:8px">If you’ve got time, take one — its next move goes on your list in finish-time order.</div>'+(ot||'<div class="muted pad">Nothing else running.</div>');
 }
+// a staff member takes the next move of a machine someone else is running
+function takeMove(mid){var who=S.staffAs||(user()||{}).emp;if(!who)return;var st=machState(mid),c=st.cur;if(!c)return;
+  var nx=opList('plan').filter(function(p){return !p.done&&p.m===mid&&p.d>=today();}).sort(function(a,b){return (a.d+a.at)<(b.d+b.at)?-1:1;})[0];
+  if(nx&&nx.emp&&nx.emp!==who&&!nx.auto&&!confirm('This move is planned for '+nameOf(nx.emp)+'. Take it over?'))return;
+  if(nx){nx.emp=who;nx.auto=0;nx.took=1;opPut(nx);}
+  else{var r=runAfter(c.k,c.run);if(!r){toast('That’s the last run on its list — ask your supervisor where it goes next');return;}
+    opPut({id:newId(),t:'plan',m:mid,k:c.k,run:r,emp:who,at:(st.inAt||c.f).slice(11,16),d:(st.inAt||c.f).slice(0,10),mm:c.mm||0,by:who,took:1});}
+  opsCommit();toast('Added to your moves');}
 
 function fieldSetsHtml(k){
   var fp=fieldProg(k);if(!fp.pid)return '';
@@ -1933,7 +1957,7 @@ function rmBuild(shpBuf, dbfBuf, geo, toKey, prev) {
     const cnt = new Map(); (g.runs.length ? g.runs.map(r => r.mid) : [g.pt]).forEach(p => polyAt(p).forEach(P => cnt.set(P, (cnt.get(P) || 0) + 1)));
     let bestN = 0; cnt.forEach((n, P) => { if (n > bestN || (n === bestN && poly && P.ring.length < poly.ring.length)) { bestN = n; poly = P; } });
     if (!poly) { let bd = 60; polys.forEach(P => { const d = rmRingDist(c, P.ring); if (d < bd) { bd = d; poly = P; } }); }
-    if (!key && poly) { key = toKey(poly.est, poly.name); how = key ? 'boundary' : ''; }
+    if (!key && poly) { key = toKey(poly.est, poly.name, poly.crops); how = key ? 'boundary' : ''; }
     if (lk && key === '-') return; // marked "ignore" by hand
     const item = { seqs: g.seqs, runs: g.runs.map(r => ({ id: r.id, note: r.note, p: r.pts })), dur: g.dur, notes: g.notes, c: rpt(c), sig: s, geo: poly ? poly.est + ' · ' + poly.name : '', how, ring: poly ? rmSimplify(poly.ring, 80).map(rpt) : null, gc: poly ? poly.crops : null };
     if (lk) out.links.push(lk);
@@ -2034,10 +2058,11 @@ function rmNextRun(k,withPlans){var n=rmNext(k,null,withPlans),taken=rmTaken(k,w
   for(var i=0;i<n.st.ids.length;i++)if(taken.indexOf(n.st.ids[i])<0)return n.st.ids[i];return n.st.ids[0];}
 function rmAfterTxt(k,run){var n=rmNext(k,run,false);if(!n)return '';if(n.end||!n.st)return 'last run on '+(n.m?n.m.toLowerCase()+'’s list':'the list');return 'next: run '+n.st.t+(n.m?' ('+n.m+')':'');}
 /* the Runs card on the field sheet: order per machine (done / next marked) and a small map — tap it for the full map */
-function rmFieldBlock(k){
+function rmFieldBlock(k,pick){
   var F=rmField(k);
   if(!F)return '<div class="banner warn" style="margin:10px 0">🗺 <b>No run map linked for this field.</b> '+(RUNMAP?'Draw its runs in Land App and upload the map on the Admin page, or link its runs there by hand.':'Run maps haven’t been published yet — upload the Land App run map on the Admin page.')+'</div>';
   var seqs=rmSeqs(k),taken=rmTaken(k,false),nx=rmNext(k,null,true),nids=nx&&nx.st?nx.st.ids:[],running={};
+  if(pick){nids=[rid(pick)];nx={st:{t:rid(pick),ids:nids}};}                                 // the run being planned
   fieldProg(k).running.forEach(function(r){running[rid(r.run)]=1;});
   var chip=function(st){var c=st.ids.some(function(i){return running[i];})?'run':st.ids.length&&st.ids.every(function(i){return taken.indexOf(i)>=0;})?'done':st.ids.some(function(i){return nids.indexOf(i)>=0;})?'nx':'';return '<span class="rmchip '+c+'">'+esc(st.t)+'</span>';};
   var order=seqs.length?seqs.map(function(q){return '<div style="margin:3px 0"><b>'+esc(q.m||'Order')+'</b> '+q.steps.map(chip).join('<span class="muted"> → </span>')+'</div>';}).join('')
@@ -2146,6 +2171,14 @@ var est=g.split(' · ')[0],nm=g.split(' · ')[1].replace(/\s*\(\d+ m away\)$/,''
   out.unlinked.sort(function(a,b){return (a.sug?0:1)-(b.sug?0:1);});
 }
 // an upload kept from before the field-name matching improved: put any group that sits on a this-season veg field's boundary straight onto it
+// boundary name → field, but if FieldPlan has another field on that estate with this boundary's own crop and a
+// close name (Barn Breck [vining peas] is "Barn Breck 1", not "Barn Breck Palgrave" [onions]), that one wins
+function rmCropCheck(M){var Y=LIVE_YR,nz=function(c){return String(c||'').toLowerCase().replace(/\s+/g,' ').trim();};
+  return function(est,name,crops){var k=M(est,name),bc=crops&&nz(crops[Y]);if(!k||!bc)return k;var f=BYKEY[k];if(!f)return k;
+    var fc=nz((function(){try{return FN.gc(f,Y);}catch(e){return crop(f);}})());if(!fc||fc===bc)return k;
+    var alt=null,as=0;FP.F.forEach(function(x){if(x.estate!==est||key(x)===k)return;var xc;try{xc=nz(FN.gc(x,Y));}catch(e){xc='';}if(xc!==bc)return;
+      var sc=rmNameScore(name,x.field,est);if(sc>as){as=sc;alt=x;}});
+    return alt&&as>=0.6&&as>rmNameScore(name,f.field,est)-0.05?key(alt):k;};}
 function admRelink(O){var vk={};liveVeg().forEach(function(f){vk[key(f)]=1;});var M=rmMatcher(FP.F,key,function(k){return !!vk[k];}),n=0;
   O.unlinked=O.unlinked.filter(function(u){if(!u.geo)return true;var i=u.geo.indexOf(' · '),k=M(u.geo.slice(0,i),u.geo.slice(i+3));if(!k||!vk[k])return true;u.how='boundary';rmAdd(O,k,u);n++;return false;});
   if(n){admKeep();setTimeout(function(){toast(n+' more group'+(n===1?'':'s')+' matched to their field');},300);}}
@@ -2192,7 +2225,8 @@ function vAdminRuns(){
   if(O.unlinked.length)h+='<div class="card"><h3>To link by hand <span class="muted small" style="font-weight:400">'+withS.length+' look like a '+LIVE_YR+' veg field — check with 🗺 See, then Link</span></h3><div class="tw" id="admTw1" style="max-height:60vh">'+(withS.length?thead+withS.join('')+'</tbody></table>':'<div class="pad small muted">None matched a veg field.</div>')+'</div>'
     +(noS.length?'<details class="pad small"'+(ADM.othOpen?' open':'')+' ontoggle="ADM.othOpen=this.open"><summary style="cursor:pointer"><b>'+noS.length+' other groups</b> not on or near a '+LIVE_YR+' veg field — probably not needed; open to check</summary><div class="tw" id="admTw2" style="max-height:60vh;margin-top:8px">'+thead+noS.join('')+'</tbody></table></div></details>':'')+'</div>';
   var lr=keys.map(function(k){var F=O.fields[k],f=BYKEY[k];return [f?f.estate:'',f?f.field:k,k,F];}).sort(function(a,b){return (a[0]+a[1])<(b[0]+b[1])?-1:1;}).map(function(x){var F=x[3],k=x[2];
-    return '<tr><td><b>'+esc(x[1])+'</b><div class="muted small">'+esc(x[0])+'</div></td><td class="small">'+esc(F.geo||'')+'<div class="muted">'+(F.how==='by hand'?'linked by hand':'matched by boundary')+'</div></td>'
+    return '<tr><td><b>'+esc(x[1])+'</b><div class="muted small">'+esc(x[0])+'</div></td><td class="small">'+esc(F.geo||'')+'<div class="muted">'+(F.how==='by hand'?'linked by hand':'matched by boundary')+'</div>'
+      +(function(){var P=F.parts||[],mx=0;for(var i=0;i<P.length;i++)for(var j=i+1;j<P.length;j++)mx=Math.max(mx,rmMetres(P[i].c,P[j].c));return mx>1000?'<div style="color:var(--r2);font-weight:700">⚠ its parts are '+fmt(mx/1000,1)+' km apart — check one isn’t another field</div>':'';})()+'</td>'
       +'<td class="n">'+Object.keys(F.runs).length+'</td><td class="small">'+esc(F.seqs.map(function(s){return (s.m?s.m+': ':'')+s.steps.map(function(st){return st.t;}).join(',');}).join(' · '))+(F.dur.length?'<div class="muted">⏱ '+esc(F.dur.join(' / '))+'</div>':'')+'</td>'
       +'<td style="white-space:nowrap"><button class="btn o sm" onclick="admMapK('+jsq(k)+')">🗺</button> <button class="btn o sm" onclick="admMove('+jsq(k)+')">Change field</button></td></tr>';}).join('');
   if(miss.length)h+='<div class="card"><h3>'+LIVE_YR+' veg fields with no run map ('+miss.length+') <span class="muted small" style="font-weight:400">draw their runs in Land App, or link a group above</span></h3><div class="tw" style="max-height:50vh"><table><thead><tr><th>Field</th><th>Estate</th><th>Crop</th><th class="n">Ha</th></tr></thead><tbody>'
@@ -2210,7 +2244,7 @@ async function admUpload(inp){
     var geo=grabVal(await r.text(),/var ALL_ESTATES_GEO\s*=\s*\{/);
     if(!RUNMAP)await loadRunMap();
     var vk={};liveVeg().forEach(function(f){vk[key(f)]=1;});
-    var out=rmBuild(await z[ns[0]](),await z[nd](),geo,rmMatcher(FP.F,key,function(k){return !!vk[k];}),RUNMAP);
+    var out=rmBuild(await z[ns[0]](),await z[nd](),geo,rmCropCheck(rmMatcher(FP.F,key,function(k){return !!vk[k];})),RUNMAP);
     admAfterBuild(out,geo);out.src=file.name;ADM={out:out,file:file.name};admKeep();
   }catch(e){ADM={err:'Couldn’t read '+file.name+': '+e.message,file:file.name};}
   inp.value='';render();
