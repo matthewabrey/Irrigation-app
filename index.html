@@ -284,6 +284,10 @@ function scanEnd(s,start,code){
     if(c==='"'||c==="'"||c==='`'){q=c;continue;}
     if(code&&c==='/'&&s[i+1]==='/'){i=s.indexOf('\n',i);if(i<0)return -1;continue;}
     if(code&&c==='/'&&s[i+1]==='*'){i=s.indexOf('*/',i+2)+1;continue;}
+    if(code&&c==='/'){var pj=i-1;while(pj>=0&&/\s/.test(s[pj]))pj--;                       // a regex literal, e.g. split(/,| and |\//)
+      if(pj<0||'(,=:[!&|?{};+-*%<>~^'.indexOf(s[pj])>=0||/\b(return|typeof|case)$/.test(s.slice(Math.max(0,pj-6),pj+1))){
+        var cls=false;for(i++;i<s.length;i++){var r=s[i];if(r==='\\'){i++;continue;}if(r==='\n')break;if(cls){if(r===']')cls=false;continue;}if(r==='[')cls=true;else if(r==='/')break;}
+        continue;}}
     if(c==='{'||c==='['||c==='(')depth++;
     else if(c==='}'||c===']'||c===')'){depth--;if(depth===0)return i;}
   }
@@ -299,6 +303,7 @@ function grabFn(h,name){
   var b=h.indexOf('{',h.indexOf(')',i)), e=scanEnd(h,b,true);
   return h.slice(i,e+1);
 }
+function optVal(h,re){try{return grabVal(h,re);}catch(e){return {};}}
 function parseFieldPlan(h){
   return {
     F:grabVal(h,/const F\s*=\s*\[/),
@@ -306,6 +311,7 @@ function parseFieldPlan(h){
     WC_VAR:grabVal(h,/var WC_VAR\s*=\s*\{/),
     WATER_CFG:grabVal(h,/var WATER_CFG\s*=\s*\{/),
     USERS:grabVal(h,/var USERS\s*=\s*\[/),
+    WC_AGR:optVal(h,/var WC_AGR\s*=\s*\{/),WC_SEL:optVal(h,/var WC_SEL\s*=\s*\{/),IRR26:optVal(h,/var IRR26\s*=\s*\{/),   // agronomist rates / per-variety choice / 2026 varieties (FieldPlan v12+)
     src:['gc','isOurs','wcRate','zoneFields'].map(function(n){return grabFn(h,n);}).join('\n'),
     t:Date.now()
   };
@@ -313,8 +319,8 @@ function parseFieldPlan(h){
 function buildFns(){
   // Run FieldPlan's OWN rules (isOurs, crop lookup, water rate, zone membership) so they never drift.
   try{
-    var mk=new Function('F','WC','WC_VAR','_omVar','return (function(){'+FP.src+'\nreturn {gc:gc,isOurs:isOurs,wcRate:wcRate,zoneFields:zoneFields};})();');
-    FN=mk(FP.F,FP.WC,FP.WC_VAR,OMV);
+    var mk=new Function('F','WC','WC_VAR','_omVar','WC_AGR','WC_SEL','IRR26','return (function(){'+FP.src+'\nreturn {gc:gc,isOurs:isOurs,wcRate:wcRate,zoneFields:zoneFields};})();');
+    FN=mk(FP.F,FP.WC,FP.WC_VAR,OMV,FP.WC_AGR||{},FP.WC_SEL||{},FP.IRR26||{});
   }catch(e){
     console.error('FieldPlan rules failed, using fallback',e);
     FN={gc:function(f,y){return y<='2026'?(f.history[y]||''):(f.plan[y]||'');},
