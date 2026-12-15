@@ -46,6 +46,15 @@ export default {
         const sens = [...m[2].matchAll(/<Sensor\b[^>]*>/g)].map(z => z[0]).map(z => ({ c: att(z, 'name'), d: +att(z, 'depth_cm'), type: att(z, 'type'), desc: att(z, 'description'), unit: att(z, 'unit') }));
         list.push({ n: att(m[1], 'name'), lat: +att(m[1], 'latitude'), lon: +att(m[1], 'longitude'), sens });
       }
+      // when each logger last reported (from the installation list)
+      try {
+        const ri = await fetch(API + '?cmd=getloggersinfo' + KEY);
+        if (ri.ok) {
+          const rows = (await ri.text()).trim().split(/\r?\n/).map(l => (l.match(/("([^"]|"")*"|[^,]*)(,|$)/g) || []).map(c => c.replace(/,$/, '').replace(/^"|"$/g, '').replace(/""/g, '"')));
+          const h = rows[0] || [], ni = h.indexOf('Logger'), li = h.indexOf('Last reading time');
+          if (ni >= 0 && li >= 0) rows.slice(1).forEach(r => { const l = list.find(x => x.n === r[ni]); if (l && r[li]) l.last = r[li].slice(0, 16); });
+        }
+      } catch (e) { }
       ctx.waitUntil(caches.default.put(ck, new Response(JSON.stringify(list), { headers: { 'Cache-Control': 'max-age=3600' } })));
       return list;
     };
@@ -55,7 +64,7 @@ export default {
       let list; try { list = await loggers(url.searchParams.get('fresh')); } catch (e) { return json({ ok: false, error: e.message }, 502); }
       const stations = list.filter(l => !isSoil(l) && l.sens.some(z => /rain|precip/i.test(z.type)));
       return json({ ok: true, probes: list.filter(isSoil).map(l => ({ n: l.n, lat: l.lat, lon: l.lon, depths: l.sens.filter(z => /Soil Water Content/i.test(z.type)).map(z => z.d) })),
-        stations: stations.map(l => ({ n: l.n, lat: l.lat, lon: l.lon, has: [...new Set(l.sens.map(z => z.type))] })), at: Date.now() });
+        stations: stations.map(l => ({ n: l.n, lat: l.lat, lon: l.lon, last: l.last || null, has: [...new Set(l.sens.map(z => z.type))] })), at: Date.now() });
     }
 
     if (url.pathname === '/weather') {
@@ -81,7 +90,7 @@ export default {
       // a sensor that gives nothing sensible (or never changes, e.g. a stuck light sensor) is left out
       const has = Object.keys(ix).filter(k => { const v = rows.map(o => o[k]).filter(v => v != null); return v.length && (k === 'rain' || new Set(v).size > 1); });
       rows.forEach(o => Object.keys(ix).forEach(k => { if (has.indexOf(k) < 0) delete o[k]; }));
-      const out = { ok: true, n, lat: lg.lat, lon: lg.lon, has, last: rows.length ? rows[rows.length - 1].t : null, rows, at: Date.now() };
+      const out = { ok: true, n, lat: lg.lat, lon: lg.lon, has, last: rows.length ? rows[rows.length - 1].t : (lg.last || null), rows, at: Date.now() };
       ctx.waitUntil(caches.default.put(ck, new Response(JSON.stringify(out), { headers: { 'Cache-Control': 'max-age=' + (days > 7 ? 3600 : 1200) } })));
       return json(out);
     }
