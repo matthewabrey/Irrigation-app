@@ -887,7 +887,8 @@ async function wxPick(n,days,fresh){WX.sel=n;WX.days=+days||7;try{localStorage.s
   var key=n+'|'+WX.days;if(!WX.d[key]||fresh){WX.loadingSel=1;render();await wxGet(n,WX.days,fresh).catch(function(){});WX.loadingSel=0;}render();}
 // a readable name: "Euston South Weather Station", "North Sookie rain gauge", "near Hunt Shed (Wretham)"…
 function wxName(s){var n=s.n,m;
-  if((m=/^Abrey\s*(\d+)\s+L\d+/i.exec(n))){var p=(WX.soil||[]).filter(function(x){return probeNum(x.n)===m[1];});
+  if((m=/^Abrey\s*(\d+)\s+L\d+/i.exec(n))){var PC=probeCfg(),lk=Object.keys(PC).filter(function(k){return probeNum(PC[k])===m[1];}).map(fName);if(lk.length)return lk.join(' / ')+' rain gauge';
+    var p=(WX.soil||[]).filter(function(x){return probeNum(x.n)===m[1];});
     var nm=p.map(function(x){return probeNameOf(x.n);}).filter(Boolean);return (nm.length?nm.join(' / '):'Abrey'+m[1])+' rain gauge';}
   var t=n.replace(/^[0-9A-F]{8}\s+/,'').replace(/\bL\d{3,5}\b.*$/,'').replace(/\s+\d{4}$/,'').replace(/\bAbrey\b\s*/i,'').replace(/\bThopre\b/i,'Thorpe').replace(/\s+/g,' ').trim();
   if(/^(\d+\s*)*$/.test(t)||t.length<3){var near=wxNear(s);return near?'Weather station near '+near:n;}
@@ -915,7 +916,7 @@ function vWeather(){
       +'<td class="num">'+(E==null?'<span class="muted">—</span>':fmt(E,1))+'</td>'
       +'<td class="small">'+(d.last?d.last.slice(8,10)+'/'+d.last.slice(5,7)+' '+d.last.slice(11,16):'')+'</td></tr>'};});
   rows.sort(function(a,b){var x=a.age==null||a.age>6,y=b.age==null||b.age>6;return x!==y?(x?1:-1):wxName(a.s)<wxName(b.s)?-1:1;});
-  h+='<div class="tw"><table><thead><tr><th>Station</th><th>Rain, hourly</th><th class="num">Rain 24h mm</th><th class="num">Rain 48h mm</th><th class="num">Temp min / max</th><th class="num">Wind max</th><th class="num">ETo 48h mm</th><th>Last reading</th></tr></thead><tbody>'
+  h+='<div class="tw"><table><thead><tr><th style="min-width:170px">Station</th><th>Rain, hourly</th><th class="num">Rain 24h mm</th><th class="num">Rain 48h mm</th><th class="num">Temp min / max</th><th class="num">Wind max</th><th class="num">ETo 48h mm</th><th>Last reading</th></tr></thead><tbody>'
     +rows.map(function(r){return r.html;}).join('')+'</tbody></table></div>'
     +'<div class="pad small muted">Tap a station to see it below. Most stations only record rain at the moment; the VCS South Pickenham station also records temperature, wind, sun and ETo when it is reporting.</div></div>';
   // detail
