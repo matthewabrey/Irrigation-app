@@ -208,7 +208,7 @@ span.prsp.none{width:22px;text-align:center;color:var(--mu,#999)}
 
 <script>
 /* ═══════════════════════════════════════════════════════════════════════════
-   ABREYS IRRIGATION — v2.7 (15/12/26): probe graph zoom (+/−, double-tap, Ctrl+wheel, drag), days to show, full screen; v2.6 (15/12/26): probes linked by name switch to their IrriMAX graph (lines) automatically; v2.5 (15/12/26): probe fuel-gauge dial next to each field (tap = full IrriMAX graph); v2.4 (15/12/26): Find probes links each probe straight to its IrriMAX graph (full/refill lines); weather stations use their IrriMAX names; v2.3 (15/12/26): Weather tab (every IrriMAX station: last 48 h, then pick a station and days); v2.2 (15/12/26): Admin finds every probe automatically (by location / name) and matches pasted graph links in bulk; v2.1 (15/12/26): soil moisture probes (little graph + Probe day, via irrigation-probes worker) and Graham's weekly recs upload on Admin; v2.0 (04/12/26): groups on one field are put together as one map (Part A / Part B, runs B1…), linked together on Admin with tick boxes; v1.9 Admin keeps links; v1.8 (04/12/26): field sheet Runs card (order + tap-to-enlarge map, or ‘no run map linked’); v1.7 (01/12/26): Supervisor in-progress shows who/when/next, ✓ Done, idle rounds drop off; v1.6 (23/11/26): Admin brings through 2027 veg fields only + lists veg fields with no runs; v1.5 own irrigation-relay; v1.4 run maps (Admin upload → map + next run for staff and supervisors); v1.3 priority sort on the Sort button — irrigation.abreys.app
+   ABREYS IRRIGATION — v2.8 (15/12/26): field areas shown in hectares (water totals stay in ac-in); v2.7 (15/12/26): probe graph zoom (+/−, double-tap, Ctrl+wheel, drag), days to show, full screen; v2.6 (15/12/26): probes linked by name switch to their IrriMAX graph (lines) automatically; v2.5 (15/12/26): probe fuel-gauge dial next to each field (tap = full IrriMAX graph); v2.4 (15/12/26): Find probes links each probe straight to its IrriMAX graph (full/refill lines); weather stations use their IrriMAX names; v2.3 (15/12/26): Weather tab (every IrriMAX station: last 48 h, then pick a station and days); v2.2 (15/12/26): Admin finds every probe automatically (by location / name) and matches pasted graph links in bulk; v2.1 (15/12/26): soil moisture probes (little graph + Probe day, via irrigation-probes worker) and Graham's weekly recs upload on Admin; v2.0 (04/12/26): groups on one field are put together as one map (Part A / Part B, runs B1…), linked together on Admin with tick boxes; v1.9 Admin keeps links; v1.8 (04/12/26): field sheet Runs card (order + tap-to-enlarge map, or ‘no run map linked’); v1.7 (01/12/26): Supervisor in-progress shows who/when/next, ✓ Done, idle rounds drop off; v1.6 (23/11/26): Admin brings through 2027 veg fields only + lists veg fields with no runs; v1.5 own irrigation-relay; v1.4 run maps (Admin upload → map + next run for staff and supervisors); v1.3 priority sort on the Sort button — irrigation.abreys.app
    Masters (re-read every load, never copied): FieldPlan.html (fields, estates,
    zones, cropping, water rates, isOurs/zone rules) and Omnia via the relay
    (varieties, onion types, working areas, field names).
@@ -402,6 +402,7 @@ function irrHa(f){var k=key(f),o=LOCAL&&LOCAL.cfg&&LOCAL.cfg.irrHa&&LOCAL.cfg.ir
 function acres(f){ // irrigated acres: 2026 = the spreadsheet's acres; live = irrigated-area override if set, else FieldPlan/Omnia ha
   if(is26()){var r=R26&&R26.fields[key(f)];if(r&&r.a)return +r.a;}
   var o=irrHa(f);return (o!=null?o:(+f.ha||0))*AC_PER_HA;}
+function haOf(f){return acres(f)/AC_PER_HA;}   // irrigated hectares (what's shown next to field names)
 function setIrrHa(k,v){if(!canEdit())return;var c=cfg();c.irrHa=c.irrHa||{};if(v===''||!(+v>0))delete c.irrHa[k];else c.irrHa[k]=+v;var f=BYKEY[k];if(LOCAL.log[k])touch(f);cfgTouch();openField(k);}
 function liveEst(f){return (f.estate==='Blakeney'||f.estate==='Wretham')?'Blakeney_Wretham':String(f.estate).replace(/ /g,'_');}
 function cfg(){return LOCAL.cfg||(LOCAL.cfg={gap:{},add:{},hide:{}});}
@@ -1067,7 +1068,7 @@ function vSheet(){
     return '<tr'+(s.st===9?' class="finrow"':'')+'><td class="fn shf">'
       +'<button class="pri '+(pr||'none')+'" '+(ro?'disabled':'onclick="cyclePrio('+jsq(k)+')"')+' title="priority — tap to change"></button>'
       +'<div class="fnm"><span class="lnk2" onclick="openField('+jsq(k)+')">'+esc(f.field)+'</span><div class="sub">'+esc(s.c)+(s.sub?' · '+esc(subOf(f)):'')+'</div>'
-      +'<div class="muted" style="font-size:10.5px">'+esc(f.estate)+' · '+fmt(acres(f),0)+'ac'+(s.last?' · last '+dm(s.last):'')+'</div>'
+      +'<div class="muted" style="font-size:10.5px">'+esc(f.estate)+' · '+fmt(haOf(f),1)+' ha'+(s.last?' · last '+dm(s.last):'')+'</div>'
       +(gr?'<div class="gra" title="Graham '+esc(gr.src||'')+'">Graham '+dm(gr.d)+': '+esc(gr.txt)+'</div>':'')+'</div>'
       +(ro?'':probeGauge(k,58))
       +(ro?'':'<select class="stsel '+st+'" onchange="setState('+jsq(k)+',this.value)"><option value=""'+(st===''?' selected':'')+'>—</option><option value="scab"'+(st==='scab'?' selected':'')+'>Out of scab</option><option value="fin"'+(st==='fin'?' selected':'')+'>Finished</option></select>')
@@ -1145,7 +1146,7 @@ function vPlannerList(){
     return '<tr><td class="fn" onclick="openField('+k+')">'+esc(f.field)+'</td>'
       +'<td>'+esc(f.estate)+'</td><td class="hide-m muted small">'+esc(areaOf(f))+'</td>'
       +'<td>'+esc(s.c)+(s.sub?'<div class="sub">'+esc(subOf(f))+'</div>':'')+'</td>'
-      +'<td class="n">'+fmt(acres(f),1)+'</td>'
+      +'<td class="n">'+fmt(haOf(f),1)+'</td>'
       +'<td class="n">'+(s.last?dm(s.last)+' <span class="muted">('+s.days+'d)</span>':'—')+'</td>'
       +'<td class="n">'+(s.apps||'—')+'</td>'
       +'<td class="n">'+(s.perAc>0?s.perAc.toFixed(1)+'″':'—')+'</td>'
@@ -1158,7 +1159,7 @@ function vPlannerList(){
       +'</tr>';
   }).join('');
   var list='<div class="card"><h3>Fields <span class="muted small" style="font-weight:400">'+R.list.length+' shown · tap a field to log passes · tap a heading to sort</span></h3><div class="tw" style="max-height:70vh"><table><thead><tr>'
-    +th('Field','field','fn')+th('Estate','estate')+th('Area','area','hide-m')+th('Crop / variety','crop')+th('Acres','acres','n')+th('Last pass','last','n')+th('Apps','apps','n')+th('Applied','applied','n')
+    +th('Field','field','fn')+th('Estate','estate')+th('Area','area','hide-m')+th('Crop / variety','crop')+th('Ha','acres','n')+th('Last pass','last','n')+th('Apps','apps','n')+th('Applied','applied','n')
     +th('Left vs plan','left','n')+(is26()?'':'<th class="n hide-m">2026</th>')+th('Status','status')+(is26()?'':'<th>Set</th>')+'</tr></thead><tbody>'
     +(rows||'<tr><td colspan="12" class="muted pad">No fields match.</td></tr>')+'</tbody></table></div></div>';
   return chipsHtml(R.all)+filtersHtml(R.all)+grid+list;
@@ -1185,7 +1186,7 @@ function logKeyFromText(v){var all=fieldList();for(var i=0;i<all.length;i++){if(
 function logPick(v){
   var k=logKeyFromText(v),el=document.getElementById('lgInfo');window._logKey=k;if(!k){el.textContent='';return;}
   var f=BYKEY[k],s=stat(f),T=todayIso(),told=s.mm2||'';s.g.forEach(function(x){if(x[0]===T)told=x[1];});
-  el.innerHTML=esc(s.c+(s.sub?' · '+s.sub:''))+' · '+fmt(acres(f),1)+' ac · last '+(s.last?dm(s.last)+' ('+s.days+'d)':'never')+' · '+badge(s);
+  el.innerHTML=esc(s.c+(s.sub?' · '+s.sub:''))+' · '+fmt(haOf(f),1)+' ha · last '+(s.last?dm(s.last)+' ('+s.days+'d)':'never')+' · '+badge(s);
   if(told&&!document.getElementById('lgTold').value)document.getElementById('lgTold').value=told;
 }
 function logSubmit(){
@@ -1198,13 +1199,13 @@ function vAgro(){
   var R=filtered();
   var rows=R.list.map(function(f,i){var s=R.stats[i];
     return '<tr><td class="fn" onclick="openField('+jsq(s.k)+')">'+esc(f.field)+'</td><td>'+esc(f.estate)+'</td><td class="hide-m muted small">'+esc(areaOf(f))+'</td>'
-      +'<td>'+esc(s.c)+'</td><td class="sub" style="font-size:12px">'+esc(subOf(f)||'—')+'</td><td class="n">'+fmt(acres(f),1)+'</td>'
+      +'<td>'+esc(s.c)+'</td><td class="sub" style="font-size:12px">'+esc(subOf(f)||'—')+'</td><td class="n">'+fmt(haOf(f),1)+'</td>'
       +'<td class="n"><b>'+(s.last?dm(s.last):'never')+'</b></td><td class="n" style="'+(s.code===1?'color:var(--r1);font-weight:700':'')+'">'+(s.days==null?'—':s.days+'d')+'</td>'
       +'<td class="n">'+(s.apps||'—')+'</td><td class="n">'+(s.perAc>0?s.perAc.toFixed(1)+'″/ac':'—')+'</td><td>'+badge(s)+'</td></tr>';}).join('');
   return '<div class="banner info">Read-only view for agronomists: when each field was last watered (passes over 5mm) and how much has gone on.</div>'
     +chipsHtml(R.all)+filtersHtml(R.all)
     +'<div class="card"><div class="tw" style="max-height:75vh"><table><thead><tr>'+th('Field','field','fn')+th('Estate','estate')+th('Area','area','hide-m')+th('Crop','crop')+th('Variety / type','variety')
-    +th('Acres','acres','n')+th('Last watered','last','n')+th('Days since','days','n')+th('Apps','apps','n')+th('Applied','applied','n')+th('Status','status')+'</tr></thead><tbody>'
+    +th('Ha','acres','n')+th('Last watered','last','n')+th('Days since','days','n')+th('Apps','apps','n')+th('Applied','applied','n')+th('Status','status')+'</tr></thead><tbody>'
     +(rows||'<tr><td colspan="11" class="muted pad">No fields match.</td></tr>')+'</tbody></table></div></div>';
 }
 
@@ -1307,7 +1308,7 @@ function openField(k){
     return '<div><b style="min-width:46px">'+dm(x[0])+'</b><span class="muted">told '+(x[1]||0)+'mm</span><b style="color:'+((+x[2]||0)>MIN_MM?'var(--g1)':'#999')+'">'+x[2]+'mm</b>'
       +'<span class="muted small" style="flex:1">'+(by?esc(by.name.split(' ')[0]):(x[3]==='xl'?'2026 sheet':''))+'</span>'+(is26()?'':'<button class="x" onclick="delPass('+jsq(k)+',\''+x[4]+'\')">✕</button>')+'</div>';}).join('')||'<span class="muted small">No passes yet.</span>';
   var prog=s.g.map(function(x){return '<span class="gp p" onclick="progToggle('+jsq(k)+',\''+x[0]+'\');openField('+jsq(k)+')" title="tap to remove">'+dm(x[0])+' · '+x[1]+'mm ✕</span>';}).join(' ');
-  modal('<div style="display:flex;align-items:start;gap:8px"><div style="flex:1"><h2>'+esc(f.field)+'</h2><div class="muted small">'+esc(f.estate)+(areaOf(f)?' · '+esc(areaOf(f)):'')+' · '+fmt(acres(f),1)+' irrigated ac (field '+f.ha+' ha) · oid '+esc(f.oid||'none')+(z?' · '+esc(z.name):'')+'</div></div><button class="x" style="font-size:20px;color:var(--tx3)" onclick="closeModal()">✕</button></div>'
+  modal('<div style="display:flex;align-items:start;gap:8px"><div style="flex:1"><h2>'+esc(f.field)+'</h2><div class="muted small">'+esc(f.estate)+(areaOf(f)?' · '+esc(areaOf(f)):'')+' · '+fmt(haOf(f),2)+' irrigated ha (field '+f.ha+' ha) · oid '+esc(f.oid||'none')+(z?' · '+esc(z.name):'')+'</div></div><button class="x" style="font-size:20px;color:var(--tx3)" onclick="closeModal()">✕</button></div>'
     +(is26()?'':'<div class="small" style="margin:6px 0;display:flex;gap:6px;align-items:center;flex-wrap:wrap"><span class="muted">Irrigated area</span><input type="number" step="0.01" value="'+(irrHa(f)!=null?irrHa(f):'')+'" placeholder="'+f.ha+'" onchange="setIrrHa('+jsq(k)+',this.value)" style="width:80px;padding:5px;border:1px solid var(--bd);border-radius:5px"><span class="muted">ha — leave blank to use the whole field ('+f.ha+' ha). Set it when only part of the field is watered.</span></div>'
       +'<div class="small" style="margin:6px 0;display:flex;gap:6px;align-items:center;flex-wrap:wrap"><span class="muted">Runs in field</span><input type="number" value="'+(runsOf(k)||'')+'" onchange="setRuns('+jsq(k)+',this.value);openField('+jsq(k)+')" style="width:60px;padding:5px;border:1px solid var(--bd);border-radius:5px">'
       +'<span class="muted">run length</span><input type="number" value="'+((cfg().runLen||{})[k]||'')+'" onchange="setRunLen('+jsq(k)+',this.value)" style="width:70px;padding:5px;border:1px solid var(--bd);border-radius:5px"><span class="muted">m (lets the start screen work out the finish time from speed)</span></div>'
@@ -1676,7 +1677,7 @@ function vSup(){
       +'<td style="white-space:nowrap">'+mapBtn(k,nextRun(k,true),'')+' <button class="btn o sm" onclick="openPlan({k:'+jsq(k)+'})">+ plan next run</button> <button class="btn o sm" onclick="fieldDone('+jsq(k)+')" title="this round is finished">✓ Done</button></td></tr>';}).join('');
   var trows=todo.map(function(x){var f=x[0],s=x[2],k=key(f);
     return '<tr><td class="fn" onclick="openField('+jsq(k)+')">'+mini(s)+esc(f.field)+'<div class="sub">'+esc(crop(f))+(s.sub?' · '+esc(s.sub):'')+'</div></td><td>'+badge(s)+'</td>'
-      +'<td class="n">'+fmt(acres(f),1)+' ac</td><td class="n small">'+(runsOf(k)?runsOf(k)+' runs':'<span class="muted">runs?</span>')+'</td>'
+      +'<td class="n">'+fmt(haOf(f),1)+' ha</td><td class="n small">'+(runsOf(k)?runsOf(k)+' runs':'<span class="muted">runs?</span>')+'</td>'
       +'<td style="white-space:nowrap">'+mapBtn(k,'','')+' <button class="btn sm" onclick="openPlan({k:'+jsq(k)+'})">+ plan</button></td></tr>';}).join('');
   var byStaff={};plans.forEach(function(p){(byStaff[p.emp||'']=byStaff[p.emp||'']||[]).push(p);});
   var plrows=plans.map(function(p){var m=mach(p.m),st=machState(p.m);
@@ -2194,8 +2195,8 @@ function vAdminRuns(){
     return '<tr><td><b>'+esc(x[1])+'</b><div class="muted small">'+esc(x[0])+'</div></td><td class="small">'+esc(F.geo||'')+'<div class="muted">'+(F.how==='by hand'?'linked by hand':'matched by boundary')+'</div></td>'
       +'<td class="n">'+Object.keys(F.runs).length+'</td><td class="small">'+esc(F.seqs.map(function(s){return (s.m?s.m+': ':'')+s.steps.map(function(st){return st.t;}).join(',');}).join(' · '))+(F.dur.length?'<div class="muted">⏱ '+esc(F.dur.join(' / '))+'</div>':'')+'</td>'
       +'<td style="white-space:nowrap"><button class="btn o sm" onclick="admMapK('+jsq(k)+')">🗺</button> <button class="btn o sm" onclick="admMove('+jsq(k)+')">Change field</button></td></tr>';}).join('');
-  if(miss.length)h+='<div class="card"><h3>'+LIVE_YR+' veg fields with no run map ('+miss.length+') <span class="muted small" style="font-weight:400">draw their runs in Land App, or link a group above</span></h3><div class="tw" style="max-height:50vh"><table><thead><tr><th>Field</th><th>Estate</th><th>Crop</th><th class="n">Acres</th></tr></thead><tbody>'
-    +miss.map(function(f){return '<tr><td><b>'+esc(f.field)+'</b></td><td>'+esc(f.estate)+'</td><td>'+esc(crop(f))+(sub1(f)?' <span class="sub">'+esc(sub1(f))+'</span>':'')+'</td><td class="n">'+fmt(acres(f),1)+'</td></tr>';}).join('')+'</tbody></table></div></div>';
+  if(miss.length)h+='<div class="card"><h3>'+LIVE_YR+' veg fields with no run map ('+miss.length+') <span class="muted small" style="font-weight:400">draw their runs in Land App, or link a group above</span></h3><div class="tw" style="max-height:50vh"><table><thead><tr><th>Field</th><th>Estate</th><th>Crop</th><th class="n">Ha</th></tr></thead><tbody>'
+    +miss.map(function(f){return '<tr><td><b>'+esc(f.field)+'</b></td><td>'+esc(f.estate)+'</td><td>'+esc(crop(f))+(sub1(f)?' <span class="sub">'+esc(sub1(f))+'</span>':'')+'</td><td class="n">'+fmt(haOf(f),1)+'</td></tr>';}).join('')+'</tbody></table></div></div>';
   h+='<div class="card"><h3>Linked fields <span class="muted small" style="font-weight:400">check any that look wrong — “Change field” moves it</span></h3><div class="tw" style="max-height:70vh"><table><thead><tr><th>Field</th><th>Map boundary</th><th class="n">Runs</th><th>Order</th><th></th></tr></thead><tbody>'+lr+'</tbody></table></div></div>';
   return h;
 }
