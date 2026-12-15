@@ -116,6 +116,7 @@ tr:hover td.fn{background:#fbfaf6}
 .form input,.form select{width:100%;padding:10px 12px;border:1px solid var(--bd2);border-radius:6px;font-size:16px;background:#fff;color:var(--tx)}
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;margin-bottom:14px}
+td.num,th.num{text-align:right;white-space:nowrap}
 .kpi{background:#fff;border:1px solid var(--bd);border-radius:8px;padding:11px 14px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
 .kpi .l{font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:2px;color:var(--g1)}
 .kpi .v{font-family:var(--serif);font-weight:600;font-size:24px;letter-spacing:-.6px;color:var(--tx)}
@@ -206,7 +207,7 @@ span.prsp.none{width:22px;text-align:center;color:var(--mu,#999)}
 
 <script>
 /* ═══════════════════════════════════════════════════════════════════════════
-   ABREYS IRRIGATION — v2.2 (15/12/26): Admin finds every probe automatically (by location / name) and matches pasted graph links in bulk; v2.1 (15/12/26): soil moisture probes (little graph + Probe day, via irrigation-probes worker) and Graham's weekly recs upload on Admin; v2.0 (04/12/26): groups on one field are put together as one map (Part A / Part B, runs B1…), linked together on Admin with tick boxes; v1.9 Admin keeps links; v1.8 (04/12/26): field sheet Runs card (order + tap-to-enlarge map, or ‘no run map linked’); v1.7 (01/12/26): Supervisor in-progress shows who/when/next, ✓ Done, idle rounds drop off; v1.6 (23/11/26): Admin brings through 2027 veg fields only + lists veg fields with no runs; v1.5 own irrigation-relay; v1.4 run maps (Admin upload → map + next run for staff and supervisors); v1.3 priority sort on the Sort button — irrigation.abreys.app
+   ABREYS IRRIGATION — v2.3 (15/12/26): Weather tab (every IrriMAX station: last 48 h, then pick a station and days); v2.2 (15/12/26): Admin finds every probe automatically (by location / name) and matches pasted graph links in bulk; v2.1 (15/12/26): soil moisture probes (little graph + Probe day, via irrigation-probes worker) and Graham's weekly recs upload on Admin; v2.0 (04/12/26): groups on one field are put together as one map (Part A / Part B, runs B1…), linked together on Admin with tick boxes; v1.9 Admin keeps links; v1.8 (04/12/26): field sheet Runs card (order + tap-to-enlarge map, or ‘no run map linked’); v1.7 (01/12/26): Supervisor in-progress shows who/when/next, ✓ Done, idle rounds drop off; v1.6 (23/11/26): Admin brings through 2027 veg fields only + lists veg fields with no runs; v1.5 own irrigation-relay; v1.4 run maps (Admin upload → map + next run for staff and supervisors); v1.3 priority sort on the Sort button — irrigation.abreys.app
    Masters (re-read every load, never copied): FieldPlan.html (fields, estates,
    zones, cropping, water rates, isOurs/zone rules) and Omnia via the relay
    (varieties, onion types, working areas, field names).
@@ -863,6 +864,91 @@ function vProbeFind(){
     +'<td class="muted">'+(r.done?'linked ✓':esc(r.how||'not matched'))+'</td></tr>';}).join('');
   return '<div style="margin-top:10px"><b>'+rows.length+' found</b> — check the fields, untick any you don’t want, then <button class="btn sm" onclick="probeLinkTicked()">Link ticked</button>'
     +'<div class="tw" style="max-height:55vh;margin-top:6px"><table><thead><tr><th></th><th>Probe</th><th>Field</th><th>Matched</th></tr></thead><tbody>'+tr+'</tbody></table></div></div>';
+}
+
+/* ═══ WEATHER — the stations and rain gauges on the IrriMAX account (via the irrigation-probes worker) ═══
+   Top: every station's last 48 hours. Below: pick a station and how many days to see. */
+var WX={list:null,err:'',busy:0,d:{},sel:'',days:7,near:null};
+try{var _wx=JSON.parse(localStorage.getItem('irr_wx_ui')||'null');if(_wx){WX.sel=_wx.sel||'';WX.days=_wx.days||7;}}catch(e){}
+async function wxGet(n,days,fresh){var key=n+'|'+days,c=WX.d[key];if(c&&!fresh&&Date.now()-c.at<15*6e4)return c;
+  var r=await fetch(PROBE_URL+'weather?n='+encodeURIComponent(n)+'&days='+days+(fresh?'&fresh=1':'')),j=await r.json().catch(function(){return {ok:false,error:'no answer ('+r.status+')'};});
+  if(!j.ok)j={ok:false,error:j.error||'error',at:Date.now()};j.at=j.at||Date.now();WX.d[key]=j;return j;}
+async function wxLoad(fresh){
+  if(WX.busy)return;WX.busy=1;WX.err='';render();
+  try{var r=await fetch(PROBE_URL+'probes'+(fresh?'?fresh=1':'')),j=await r.json();if(!j.ok)throw new Error(j.error||'no answer');
+    WX.list=j.stations||[];WX.soil=j.probes||[];
+    if(!WX.near)try{var fr=await fetch(FP_URL+(FP_URL.indexOf('?')<0?'?':'&')+'t='+Math.floor(Date.now()/600000));WX.near=grabVal(await fr.text(),/var ALL_ESTATES_GEO\s*=\s*\{/);}catch(e){WX.near={};}
+    await Promise.all(WX.list.map(function(s){return wxGet(s.n,2,fresh).catch(function(){});}));
+    if(!WX.sel&&WX.list.length)WX.sel=WX.list[0].n;
+  }catch(e){WX.err=String(e.message||e);}
+  WX.busy=0;render();if(WX.sel)wxPick(WX.sel,WX.days,fresh);
+}
+async function wxPick(n,days,fresh){WX.sel=n;WX.days=+days||7;try{localStorage.setItem('irr_wx_ui',JSON.stringify({sel:WX.sel,days:WX.days}));}catch(e){}
+  var key=n+'|'+WX.days;if(!WX.d[key]||fresh){WX.loadingSel=1;render();await wxGet(n,WX.days,fresh).catch(function(){});WX.loadingSel=0;}render();}
+// a readable name: "Euston South Weather Station", "North Sookie rain gauge", "near Hunt Shed (Wretham)"…
+function wxName(s){var n=s.n,m;
+  if((m=/^Abrey\s*(\d+)\s+L\d+/i.exec(n))){var p=(WX.soil||[]).filter(function(x){return probeNum(x.n)===m[1];});
+    var nm=p.map(function(x){return probeNameOf(x.n);}).filter(Boolean);return (nm.length?nm.join(' / '):'Abrey'+m[1])+' rain gauge';}
+  var t=n.replace(/^[0-9A-F]{8}\s+/,'').replace(/\bL\d{3,5}\b.*$/,'').replace(/\s+\d{4}$/,'').replace(/\bAbrey\b\s*/i,'').replace(/\bThopre\b/i,'Thorpe').replace(/\s+/g,' ').trim();
+  if(/^(\d+\s*)*$/.test(t)||t.length<3){var near=wxNear(s);return near?'Weather station near '+near:n;}
+  return t;}
+function wxNear(s){if(!s.lat||!WX.near)return '';var bd=1e9,bn='';Object.keys(WX.near).forEach(function(e){(WX.near[e]||[]).forEach(function(g){(g.rings||[]).forEach(function(R){for(var i=0;i<R.length;i+=3){var d=rmMetres([s.lon,s.lat],R[i]);if(d<bd){bd=d;bn=g.name+' ('+e+')';}}});});});return bd<3000?bn:'';}
+function wxSum(rows,k,hours){var cut=rows.length?new Date(rows[rows.length-1].t.replace(' ','T')).getTime()-hours*36e5:0,s=0,n=0;rows.forEach(function(o){if(o[k]!=null&&new Date(o.t.replace(' ','T')).getTime()>cut){s+=o[k];n++;}});return n?s:null;}
+function wxMinMax(rows,k){var v=rows.map(function(o){return o[k];}).filter(function(v){return v!=null;});return v.length?[Math.min.apply(null,v),Math.max.apply(null,v)]:null;}
+function wxAge(t){if(!t)return null;return (Date.now()-new Date(t.replace(' ','T')).getTime())/36e5;}
+function wxBars(rows,w,h){var R=rows.map(function(o){return o.rain||0;}),mx=Math.max(1,Math.max.apply(null,R)),bw=w/Math.max(R.length,1);
+  return '<svg width="'+w+'" height="'+h+'" viewBox="0 0 '+w+' '+h+'" preserveAspectRatio="none" style="display:block"><rect width="'+w+'" height="'+h+'" fill="#f4f8fd" rx="3"/>'
+    +R.map(function(v,i){var bh=v/mx*(h-2);return v>0?'<rect x="'+(i*bw).toFixed(1)+'" y="'+(h-bh).toFixed(1)+'" width="'+Math.max(1,bw-0.5).toFixed(1)+'" height="'+bh.toFixed(1)+'" fill="#2f6fd1"/>':'';}).join('')+'</svg>';}
+function vWeather(){
+  if(!WX.list&&!WX.busy&&!WX.err)setTimeout(function(){wxLoad();},0);
+  var h='<div class="card"><h3>🌦 Weather — last 48 hours <span class="sp"></span><button class="btn o sm" onclick="wxLoad(true)">↻ Refresh</button></h3>';
+  if(WX.err)return h+'<div class="pad"><div class="banner err">Couldn’t read the weather stations: '+esc(WX.err)+'</div></div></div>';
+  if(!WX.list)return h+'<div class="pad muted">Reading the weather stations…</div></div>';
+  var rows=WX.list.map(function(s){var d=WX.d[s.n+'|2']||{},R=d.rows||[],age=wxAge(d.last),has=d.has||[];
+    var r24=wxSum(R,'rain',24),r48=wxSum(R,'rain',48),T=wxMinMax(R,'temp'),W=wxMinMax(R,'gust')||wxMinMax(R,'wind'),E=wxSum(R,'eto',48);
+    return {s:s,age:age,html:'<tr class="'+(age==null||age>6?'muted':'')+'" style="cursor:pointer" onclick="wxPick('+jsq(s.n)+',WX.days);document.getElementById(\'wxDet\').scrollIntoView({behavior:\'smooth\'})">'
+      +'<td><b>'+esc(wxName(s))+'</b>'+(age==null?'<div class="small" style="color:var(--r2)">'+esc(d.error||'no readings')+'</div>':age>6?'<div class="small" style="color:var(--r2)">no data since '+d.last.slice(8,10)+'/'+d.last.slice(5,7)+' '+d.last.slice(11,16)+'</div>':'')+'</td>'
+      +'<td>'+(R.length?wxBars(R,120,22):'')+'</td>'
+      +'<td class="num"><b>'+(r24==null?'—':fmt(r24,1))+'</b></td><td class="num">'+(r48==null?'—':fmt(r48,1))+'</td>'
+      +'<td class="num">'+(T?fmt(T[0],1)+'° / '+fmt(T[1],1)+'°':'<span class="muted">—</span>')+'</td>'
+      +'<td class="num">'+(W?fmt(W[1],1)+' m/s':'<span class="muted">—</span>')+'</td>'
+      +'<td class="num">'+(E==null?'<span class="muted">—</span>':fmt(E,1))+'</td>'
+      +'<td class="small">'+(d.last?d.last.slice(8,10)+'/'+d.last.slice(5,7)+' '+d.last.slice(11,16):'')+'</td></tr>'};});
+  rows.sort(function(a,b){var x=a.age==null||a.age>6,y=b.age==null||b.age>6;return x!==y?(x?1:-1):wxName(a.s)<wxName(b.s)?-1:1;});
+  h+='<div class="tw"><table><thead><tr><th>Station</th><th>Rain, hourly</th><th class="num">Rain 24h mm</th><th class="num">Rain 48h mm</th><th class="num">Temp min / max</th><th class="num">Wind max</th><th class="num">ETo 48h mm</th><th>Last reading</th></tr></thead><tbody>'
+    +rows.map(function(r){return r.html;}).join('')+'</tbody></table></div>'
+    +'<div class="pad small muted">Tap a station to see it below. Most stations only record rain at the moment; the VCS South Pickenham station also records temperature, wind, sun and ETo when it is reporting.</div></div>';
+  // detail
+  var opts=WX.list.slice().sort(function(a,b){return wxName(a)<wxName(b)?-1:1;}).map(function(s){return '<option value="'+esc(s.n)+'"'+(s.n===WX.sel?' selected':'')+'>'+esc(wxName(s))+'</option>';}).join('');
+  var dopts=[1,2,3,7,14,30,60,90].map(function(x){return '<option value="'+x+'"'+(x===WX.days?' selected':'')+'>'+(x===1?'1 day':x+' days')+'</option>';}).join('');
+  h+='<div class="card" id="wxDet"><h3>Station <select onchange="wxPick(this.value,WX.days)" style="margin-left:8px;max-width:300px">'+opts+'</select><select onchange="wxPick(WX.sel,this.value)" style="margin-left:6px">'+dopts+'</select></h3><div class="pad">'+wxDetail()+'</div></div>';
+  return h;
+}
+function wxDetail(){
+  var d=WX.d[WX.sel+'|'+WX.days];if(WX.loadingSel||!d)return '<div class="muted">Loading…</div>';if(!d.ok)return '<div class="banner warn">'+esc(d.error)+'</div>';
+  var R=d.rows||[];if(!R.length)return '<div class="muted">No readings in the last '+WX.days+' days.</div>';
+  var has=d.has||[],daily=WX.days>3,G={};   // daily totals for longer views
+  R.forEach(function(o){var k=daily?o.t.slice(0,10):o.t.slice(0,13);var g=G[k]||(G[k]={t:k,rain:0,n:0,tmin:null,tmax:null,eto:0,gust:null,hum:[]});
+    if(o.rain!=null)g.rain+=o.rain;if(o.eto!=null)g.eto+=o.eto;if(o.temp!=null){g.tmin=g.tmin==null?o.temp:Math.min(g.tmin,o.temp);g.tmax=g.tmax==null?o.temp:Math.max(g.tmax,o.temp);}
+    var w=o.gust!=null?o.gust:o.wind;if(w!=null)g.gust=g.gust==null?w:Math.max(g.gust,w);if(o.hum!=null)g.hum.push(o.hum);g.n++;});
+  var B=Object.keys(G).sort().map(function(k){return G[k];}),W=900,H=220,pl=34,pr=34,pt=10,pb=26,cw=W-pl-pr,ch=H-pt-pb,bw=cw/B.length;
+  var rmx=Math.max(1,Math.max.apply(null,B.map(function(b){return b.rain;}))),ht=has.indexOf('temp')>=0;
+  var tv=[];B.forEach(function(b){if(b.tmin!=null)tv.push(b.tmin,b.tmax);});var tlo=tv.length?Math.floor(Math.min.apply(null,tv))-1:0,thi=tv.length?Math.ceil(Math.max.apply(null,tv))+1:1;
+  var ty=function(v){return pt+ch-(v-tlo)/(thi-tlo)*ch;};
+  var svg='<svg viewBox="0 0 '+W+' '+H+'" style="width:100%;height:auto;display:block">'
+    +[0,0.5,1].map(function(f){var y=pt+ch-f*ch;return '<line x1="'+pl+'" x2="'+(W-pr)+'" y1="'+y+'" y2="'+y+'" stroke="#eee"/><text x="'+(pl-4)+'" y="'+(y+4)+'" font-size="10" text-anchor="end" fill="#2f6fd1">'+fmt(rmx*f,1)+'</text>'+(ht?'<text x="'+(W-pr+4)+'" y="'+(y+4)+'" font-size="10" fill="#d9822b">'+fmt(tlo+(thi-tlo)*f,0)+'°</text>':'');}).join('')
+    +B.map(function(b,i){var bh=b.rain/rmx*ch;return b.rain>0?'<rect x="'+(pl+i*bw+bw*0.1).toFixed(1)+'" y="'+(pt+ch-bh).toFixed(1)+'" width="'+(bw*0.8).toFixed(1)+'" height="'+bh.toFixed(1)+'" fill="#2f6fd1"><title>'+esc(b.t)+': '+fmt(b.rain,1)+' mm</title></rect>':'';}).join('')
+    +(ht?'<polyline fill="none" stroke="#d9822b" stroke-width="1.5" points="'+B.filter(function(b){return b.tmax!=null;}).map(function(b){var i=B.indexOf(b);return (pl+i*bw+bw/2).toFixed(1)+','+ty(daily?b.tmax:(b.tmin+b.tmax)/2).toFixed(1);}).join(' ')+'"/>'
+       +(daily?'<polyline fill="none" stroke="#d9822b" stroke-width="1" stroke-dasharray="3 2" points="'+B.filter(function(b){return b.tmin!=null;}).map(function(b){var i=B.indexOf(b);return (pl+i*bw+bw/2).toFixed(1)+','+ty(b.tmin).toFixed(1);}).join(' ')+'"/>':''):'')
+    +B.map(function(b,i){var lab=daily?b.t.slice(8,10)+'/'+b.t.slice(5,7):b.t.slice(11,13)==='00'?b.t.slice(8,10)+'/'+b.t.slice(5,7):b.t.slice(11,13);
+      var step=Math.ceil(B.length/18);return i%step===0?'<text x="'+(pl+i*bw+bw/2).toFixed(1)+'" y="'+(H-8)+'" font-size="10" text-anchor="middle" fill="#666">'+lab+'</text>':'';}).join('')+'</svg>';
+  var tot=B.reduce(function(a,b){return a+b.rain;},0),eto=has.indexOf('eto')>=0?B.reduce(function(a,b){return a+b.eto;},0):null;
+  var head='<div class="kpis"><div class="kpi"><div class="l">Rain, '+WX.days+(WX.days===1?' day':' days')+'</div><div class="v">'+fmt(tot,1)+' mm</div></div>'
+    +(eto!=null?'<div class="kpi"><div class="l">ETo (crop use)</div><div class="v">'+fmt(eto,1)+' mm</div></div><div class="kpi"><div class="l">Rain − ETo</div><div class="v">'+fmt(tot-eto,1)+' mm</div></div>':'')
+    +'<div class="kpi"><div class="l">Last reading</div><div class="v" style="font-size:15px">'+d.last.slice(8,10)+'/'+d.last.slice(5,7)+' '+d.last.slice(11,16)+'</div></div></div>';
+  var tab='';if(daily){tab='<div class="tw" style="margin-top:10px"><table><thead><tr><th>Day</th><th class="num">Rain mm</th>'+(ht?'<th class="num">Min °C</th><th class="num">Max °C</th>':'')+(eto!=null?'<th class="num">ETo mm</th>':'')+(has.indexOf('wind')>=0||has.indexOf('gust')>=0?'<th class="num">Wind max m/s</th>':'')+(has.indexOf('hum')>=0?'<th class="num">Humidity %</th>':'')+'</tr></thead><tbody>'
+    +B.slice().reverse().map(function(b){return '<tr><td>'+['Su','Mo','Tu','We','Th','Fr','Sa'][new Date(b.t+'T12:00:00').getDay()]+' '+dm(b.t)+'</td><td class="num"><b>'+(b.rain?fmt(b.rain,1):'0')+'</b></td>'+(ht?'<td class="num">'+(b.tmin==null?'—':fmt(b.tmin,1))+'</td><td class="num">'+(b.tmax==null?'—':fmt(b.tmax,1))+'</td>':'')+(eto!=null?'<td class="num">'+fmt(b.eto,1)+'</td>':'')+(has.indexOf('wind')>=0||has.indexOf('gust')>=0?'<td class="num">'+(b.gust==null?'—':fmt(b.gust,1))+'</td>':'')+(has.indexOf('hum')>=0?'<td class="num">'+(b.hum.length?fmt(b.hum.reduce(function(a,c){return a+c;},0)/b.hum.length,0):'—')+'</td>':'')+'</tr>';}).join('')+'</tbody></table></div>';}
+  return head+svg+'<div class="small muted" style="margin-top:4px"><span style="color:#2f6fd1">■</span> rain per '+(daily?'day':'hour')+(ht?' · <span style="color:#d9822b">—</span> temperature'+(daily?' (max, dashed = min)':''):'')+'</div>'+tab;
 }
 
 /* ── Admin cards ── */
@@ -2115,7 +2201,7 @@ async function admPublish(){
 }
 
 /* ── shell ─────────────────────────────────────────────────────────────── */
-var VIEWS=[['plan','Records'],['sup','Supervisor'],['staff','My moves'],['log','Log pass'],['agro','Last watered'],['tot','Totals'],['set','Settings'],['adm','Admin']];
+var VIEWS=[['plan','Records'],['sup','Supervisor'],['staff','My moves'],['log','Log pass'],['agro','Last watered'],['wx','Weather'],['tot','Totals'],['set','Settings'],['adm','Admin']];
 function go(v){S.view=v;saveUi();render();window.scrollTo(0,0);}
 function setSeason(y){S.season=y;ZMAP=null;S.st='';render();}
 function render(){
@@ -2127,7 +2213,7 @@ function render(){
   document.getElementById('seasonSeg').innerHTML=[[LIVE_YR,LIVE_YR+' live'],['2026','2026 records']].map(function(x){return '<button class="'+(S.season===x[0]?'on':'')+'" onclick="setSeason(\''+x[0]+'\')">'+x[1]+'</button>';}).join('');
   var n=nPending(),b=document.getElementById('saveBtn');b.textContent=SAVING?'Saving…':n?(_saveErr?'Save ('+n+')':'Saving '+n+'…'):'Saved ✓';b.className='savebtn'+(n?' dirty':'');
   if(PREVIEW)document.getElementById('pvbar').innerHTML='<div class="pvbar">PREVIEW — FieldPlan snapshot '+esc(SNAP.taken)+' + your 2026 records, “today” = '+dm(SNAP.today)+'/'+SNAP.today.slice(0,4)+'. Try anything: nothing here reaches the live app.</div>';
-  var VV=myRole()==='staff'?VIEWS.filter(function(v){return v[0]==='staff'||v[0]==='agro';}):VIEWS.filter(function(v){return v[0]!=='adm'||canConfigure();});if(VV.every(function(v){return v[0]!==S.view;}))S.view=VV[0][0];
+  var VV=myRole()==='staff'?VIEWS.filter(function(v){return v[0]==='staff'||v[0]==='agro'||v[0]==='wx';}):VIEWS.filter(function(v){return v[0]!=='adm'||canConfigure();});if(VV.every(function(v){return v[0]!==S.view;}))S.view=VV[0][0];
   document.getElementById('seasonSeg').style.display=myRole()==='staff'?'none':'';
   document.getElementById('nav').innerHTML=VV.map(function(v){return '<button class="'+(S.view===v[0]?'on':'')+'" onclick="go(\''+v[0]+'\')">'+v[1]+'</button>';}).join('');
   var top='';
@@ -2136,7 +2222,7 @@ function render(){
   if(is26())top+='<div class="banner info">Viewing the <b>2026 records</b> (read-only, from the spreadsheet) as at <input type="date" value="'+S.asAt+'" min="2026-03-23" max="2026-10-24" onchange="S.asAt=this.value;saveUi();render()" style="padding:2px 4px">. Statuses are worked out as if it were that day.</div>';
   if(IRR_OK===false&&canConfigure())top+='<div class="banner warn">⚠ The irrigation relay isn’t answering ('+esc(IRR_WHY)+') — the app is using the FieldPlan relay for now. Everything still saves; check <b>irrigation-relay</b> in Cloudflare.</div>';
   if(!u)top+='<div class="banner warn">Not signed in — varieties/onion types from Omnia need sign-in, and so does saving. <span class="lnk" onclick="signIn()">Sign in</span></div>';
-  var html={plan:vPlanner,sup:vSup,staff:vStaff,log:vLog,agro:vAgro,tot:vTotals,set:vSettings,adm:vAdmin}[S.view]||vPlanner;
+  var html={plan:vPlanner,sup:vSup,staff:vStaff,log:vLog,agro:vAgro,tot:vTotals,set:vSettings,adm:vAdmin,wx:vWeather}[S.view]||vPlanner;
   var y=window.scrollY;document.getElementById('main').innerHTML=top+html();window.scrollTo(0,y);
   document.documentElement.style.setProperty('--hh',document.getElementById('hdr').offsetHeight+'px');
   if(S.view==='log'&&window._logKey){var lf=document.getElementById('lgField');if(lf)logPick(lf.value);}
