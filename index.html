@@ -321,6 +321,7 @@ function buildFns(){
   try{
     var mk=new Function('F','WC','WC_VAR','_omVar','WC_AGR','WC_SEL','IRR26','return (function(){'+FP.src+'\nreturn {gc:gc,isOurs:isOurs,wcRate:wcRate,zoneFields:zoneFields};})();');
     FN=mk(FP.F,FP.WC,FP.WC_VAR,OMV,FP.WC_AGR||{},FP.WC_SEL||{},FP.IRR26||{});
+    if(typeof SRC!=='undefined'&&SRC)delete SRC.rulesErr;   // an older cached copy may have failed
   }catch(e){
     console.error('FieldPlan rules failed, using fallback',e);
     FN={gc:function(f,y){return y<='2026'?(f.history[y]||''):(f.plan[y]||'');},
