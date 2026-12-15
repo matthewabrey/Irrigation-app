@@ -161,6 +161,7 @@ td.sc.tday,table.sheet th.tday{box-shadow:inset 2px 0 0 var(--r2),inset -2px 0 0
 table.sheet th.tday{background:#fdf1e2;color:var(--tx)}
 .sc.pred{background:#fbe3e0;color:var(--r1);font-size:10px;font-weight:800;line-height:1.1}
 .sc.pred.gra{background:#f6c9c3;color:#8e1b12}
+.shortm{font-size:10.5px;font-weight:800;color:#b3261e;line-height:1.2;margin-top:1px}
 .sc.probe{background:#dde9fb;color:#1f4f9c;font-size:10px;font-weight:800}
 .prsp{flex:none;cursor:pointer;display:inline-block;vertical-align:middle}
 span.prsp.none{width:22px;text-align:center;color:var(--mu,#999)}
@@ -208,7 +209,7 @@ span.prsp.none{width:22px;text-align:center;color:var(--mu,#999)}
 
 <script>
 /* ═══════════════════════════════════════════════════════════════════════════
-   ABREYS IRRIGATION — v3.0 (15/12/26): plan-a-move shows the field's run map (run to start in yellow); staff see what else is running on their estate and can take a move; v2.9 (15/12/26): run-map boundaries matched by crop too (Barn Breck ≠ Barn Breck Palgrave), warning when a field's parts are far apart; v2.8 (15/12/26): field areas shown in hectares (water totals stay in ac-in); v2.7 (15/12/26): probe graph zoom (+/−, double-tap, Ctrl+wheel, drag), days to show, full screen; v2.6 (15/12/26): probes linked by name switch to their IrriMAX graph (lines) automatically; v2.5 (15/12/26): probe fuel-gauge dial next to each field (tap = full IrriMAX graph); v2.4 (15/12/26): Find probes links each probe straight to its IrriMAX graph (full/refill lines); weather stations use their IrriMAX names; v2.3 (15/12/26): Weather tab (every IrriMAX station: last 48 h, then pick a station and days); v2.2 (15/12/26): Admin finds every probe automatically (by location / name) and matches pasted graph links in bulk; v2.1 (15/12/26): soil moisture probes (little graph + Probe day, via irrigation-probes worker) and Graham's weekly recs upload on Admin; v2.0 (04/12/26): groups on one field are put together as one map (Part A / Part B, runs B1…), linked together on Admin with tick boxes; v1.9 Admin keeps links; v1.8 (04/12/26): field sheet Runs card (order + tap-to-enlarge map, or ‘no run map linked’); v1.7 (01/12/26): Supervisor in-progress shows who/when/next, ✓ Done, idle rounds drop off; v1.6 (23/11/26): Admin brings through 2027 veg fields only + lists veg fields with no runs; v1.5 own irrigation-relay; v1.4 run maps (Admin upload → map + next run for staff and supervisors); v1.3 priority sort on the Sort button — irrigation.abreys.app
+   ABREYS IRRIGATION — v3.1 (15/12/26): fields that start with 2+ machines — plan them together, warning if only one is planned; v3.0 (15/12/26): plan-a-move shows the field's run map (run to start in yellow); staff see what else is running on their estate and can take a move; v2.9 (15/12/26): run-map boundaries matched by crop too (Barn Breck ≠ Barn Breck Palgrave), warning when a field's parts are far apart; v2.8 (15/12/26): field areas shown in hectares (water totals stay in ac-in); v2.7 (15/12/26): probe graph zoom (+/−, double-tap, Ctrl+wheel, drag), days to show, full screen; v2.6 (15/12/26): probes linked by name switch to their IrriMAX graph (lines) automatically; v2.5 (15/12/26): probe fuel-gauge dial next to each field (tap = full IrriMAX graph); v2.4 (15/12/26): Find probes links each probe straight to its IrriMAX graph (full/refill lines); weather stations use their IrriMAX names; v2.3 (15/12/26): Weather tab (every IrriMAX station: last 48 h, then pick a station and days); v2.2 (15/12/26): Admin finds every probe automatically (by location / name) and matches pasted graph links in bulk; v2.1 (15/12/26): soil moisture probes (little graph + Probe day, via irrigation-probes worker) and Graham's weekly recs upload on Admin; v2.0 (04/12/26): groups on one field are put together as one map (Part A / Part B, runs B1…), linked together on Admin with tick boxes; v1.9 Admin keeps links; v1.8 (04/12/26): field sheet Runs card (order + tap-to-enlarge map, or ‘no run map linked’); v1.7 (01/12/26): Supervisor in-progress shows who/when/next, ✓ Done, idle rounds drop off; v1.6 (23/11/26): Admin brings through 2027 veg fields only + lists veg fields with no runs; v1.5 own irrigation-relay; v1.4 run maps (Admin upload → map + next run for staff and supervisors); v1.3 priority sort on the Sort button — irrigation.abreys.app
    Masters (re-read every load, never copied): FieldPlan.html (fields, estates,
    zones, cropping, water rates, isOurs/zone rules) and Omnia via the relay
    (varieties, onion types, working areas, field names).
@@ -1069,7 +1070,7 @@ function vSheet(){
       +'<button class="pri '+(pr||'none')+'" '+(ro?'disabled':'onclick="cyclePrio('+jsq(k)+')"')+' title="priority — tap to change"></button>'
       +'<div class="fnm"><span class="lnk2" onclick="openField('+jsq(k)+')">'+esc(f.field)+'</span><div class="sub">'+esc(s.c)+(s.sub?' · '+esc(subOf(f)):'')+'</div>'
       +'<div class="muted" style="font-size:10.5px">'+esc(f.estate)+' · '+fmt(haOf(f),1)+' ha'+(s.last?' · last '+dm(s.last):'')+'</div>'
-      +(gr?'<div class="gra" title="Graham '+esc(gr.src||'')+'">Graham '+dm(gr.d)+': '+esc(gr.txt)+'</div>':'')+'</div>'
+      +(gr?'<div class="gra" title="Graham '+esc(gr.src||'')+'">Graham '+dm(gr.d)+': '+esc(gr.txt)+'</div>':'')+(ro?'':shortTag(k))+'</div>'
       +(ro?'':probeGauge(k,58))
       +(ro?'':'<select class="stsel '+st+'" onchange="setState('+jsq(k)+',this.value)"><option value=""'+(st===''?' selected':'')+'>—</option><option value="scab"'+(st==='scab'?' selected':'')+'>Out of scab</option><option value="fin"'+(st==='fin'?' selected':'')+'>Finished</option></select>')
       +'</td>'+cells+'</tr>';
@@ -1615,18 +1616,35 @@ function openPlan(o){
   modal('<div style="display:flex;align-items:start"><h2 style="flex:1">'+(ex?'Edit move':'Plan a move')+'</h2><button class="x" style="font-size:20px;color:var(--tx3)" onclick="closeModal()">✕</button></div><div class="form">'
     +'<div><label>Machine</label><select id="plM" onchange="plMachChange()">'+machOptions(M,o.m,inE)+'</select></div>'
     +'<div><label>Move to field</label><select id="plK" onchange="plFieldChange()"><option value="">pick…</option>'+F.map(function(f){var kk=key(f),s=stat(f);return '<option value="'+esc(kk)+'"'+(kk===k?' selected':'')+'>'+esc(f.field)+' ('+s.lab.split(' —')[0]+')</option>';}).join('')+'</select></div>'
-    +'<div class="row2"><div><label>Run</label><input id="plR" inputmode="decimal" autocomplete="off" oninput="plMapUpd()" value="'+esc(o.run||(k?nextRun(k,true):''))+'"></div><div><label>Runs in field</label><input id="plN" type="number" inputmode="numeric" value="'+(k&&runsOf(k)||'')+'" placeholder="?"></div></div>'
+    +'<div class="row2"><div><label>Run</label><input id="plR" inputmode="decimal" autocomplete="off" oninput="plMapUpd()" value="'+esc(o.run||(k?firstRunFor(k):''))+'"></div><div><label>Runs in field</label><input id="plN" type="number" inputmode="numeric" value="'+(k&&runsOf(k)||'')+'" placeholder="?"></div></div>'
     +'<div class="row2"><div><label>Staff</label><select id="plE"><option value="">pick…</option>'+staff.map(function(e){return '<option value="'+esc(e)+'"'+(e===o.emp?' selected':'')+'>'+esc(nameOf(e))+'</option>';}).join('')+'</select></div><div><label>Move at</label><input id="plAt" type="time" value="'+esc(at)+'"></div></div>'
     +'<div class="row2"><div><label>Amount (mm)</label><input id="plMm" type="number" inputmode="decimal" value="'+(mm||'')+'"></div><div><label>Date</label><input id="plD" type="date" value="'+(o.d||today())+'"></div></div>'
     +(staff.length?'':'<div class="small" style="color:var(--r2)">No staff set up yet — add them under Settings → Team.</div>')
-    +'<div id="plMap">'+(k?plMapHtml(k,o.run||nextRun(k,true)):'')+'</div>'
+    +'<div id="plTwo">'+(k&&!ex?plTwoHtml(k,o.m,o.emp):'')+'</div>'
+    +'<div id="plMap">'+(k?plMapHtml(k,o.run||firstRunFor(k)):'')+'</div>'
     +'<div style="display:flex;gap:8px"><button class="btn" style="flex:1;padding:12px" onclick="plSave('+(ex?jsq(ex.id):'null')+')">'+(ex?'Save changes':'+ Add to tonight’s plan')+'</button>'+(ex?'<button class="btn r" onclick="delOp('+jsq(ex.id)+')">Delete</button>':'')+'</div></div>');
 }
 function plMachChange(){var ms=machState(document.getElementById('plM').value);if(ms.inAt&&ms.inAt>nowDT())document.getElementById('plAt').value=ms.inAt.slice(11,16);}
-function plFieldChange(){var k=document.getElementById('plK').value;if(!k){document.getElementById('plMap').innerHTML='';return;}document.getElementById('plR').value=nextRun(k,true);document.getElementById('plN').value=runsOf(k)||'';
+// ── fields that start with more than one machine (Land App "Machine 1: … / Machine 2: …", or "(2 Machines)") ──
+function needMachines(k){var Q=rmSeqs(k),n=Q.filter(function(q){return /machine\s*\d/i.test(q.m||'');}).length,F=rmField(k);
+  ((F&&F.dur)||[]).forEach(function(t){var m=/\((\d)\s*machines?\)/i.exec(t);if(m)n=Math.max(n,+m[1]);});return Math.max(1,n);}
+function machList(k,i){var n=function(q){return +(/machine\s*(\d+)/i.exec(q.m||'')||[0,9])[1];},Q=rmSeqs(k).filter(function(q){return /machine\s*\d/i.test(q.m||'');}).sort(function(a,b){return n(a)-n(b);});return Q[i]||null;}
+function firstRunFor(k){return needMachines(k)>1&&machFirstRun(k,0)||nextRun(k,true);}   // Machine 1's first run when a field starts with several
+function machFirstRun(k,i){var q=machList(k,i);if(!q)return '';var t=rmTaken(k,true);for(var a=0;a<q.steps.length;a++)for(var b=0;b<q.steps[a].ids.length;b++)if(t.indexOf(q.steps[a].ids[b])<0)return q.steps[a].ids[b];return '';}
+function machOnField(k){var m={};fieldProg(k).running.forEach(function(r){m[r.m]=1;});opList('plan').forEach(function(p){if(!p.done&&p.k===k&&p.d>=today())m[p.m]=1;});return Object.keys(m).length;}
+// warning while a field that needs N machines has fewer running/planned
+function shortMach(k){var n=needMachines(k);if(n<2)return null;var h=machOnField(k);return h>0&&h<n?{need:n,have:h}:null;}
+function shortTag(k){var x=shortMach(k);return x?'<div class="shortm">⚠ needs '+x.need+' machines — only '+x.have+' on / planned</div>':'';}
+function plFieldChange(){var k=document.getElementById('plK').value;var tw=document.getElementById('plTwo');if(tw)tw.innerHTML=k?plTwoHtml(k):'';if(!k){document.getElementById('plMap').innerHTML='';return;}document.getElementById('plR').value=firstRunFor(k);document.getElementById('plN').value=runsOf(k)||'';
   var s=stat(BYKEY[k]);if(!document.getElementById('plMm').value&&s.mm2)document.getElementById('plMm').value=s.mm2;plMapUpd();}
 // check before saying "move": the field and its run order, with the run to start in yellow
 function plMapHtml(k,run){var f=BYKEY[k];return '<div class="small" style="margin-top:2px"><b>Check:</b> '+esc(f?f.field+' ('+f.estate+')':k)+' — start <b>run '+esc(rid(run)||'?')+'</b></div>'+rmFieldBlock(k,run);}
+function plTwoHtml(k,m1,e1){var n=needMachines(k);if(n<2)return '';var est=fEst(k),inE=function(e){return !est||e===est||(est==='Blakeney + Wretham'&&(e==='Blakeney'||e==='Wretham'));};
+  var T=team(),staff=Object.keys(T).filter(function(e){return T[e].r==='staff';}),q0=machList(k,0),h='<div class="banner warn" style="margin:4px 0"><b>'+esc(fName(k))+' starts with '+n+' machines.</b> The machine above is <b>'+esc(q0?q0.m:'Machine 1')+'</b>'+(q0?' ('+q0.steps.map(function(x){return x.t;}).join(', ')+')':'')+' — pick the other machine'+(n>2?'s':'')+' below too.</div>';
+  for(var i=1;i<n;i++){var q=machList(k,i);h+='<div class="row2"><div><label>'+esc(q?q.m:'Machine '+(i+1))+' — machine</label><select id="plM'+(i+1)+'">'+machOptions(machines(),'',inE).replace(/ selected/g,'').replace('>pick…<','>— not yet —<')+'</select></div>'
+    +'<div><label>Run</label><input id="plR'+(i+1)+'" value="'+esc(machFirstRun(k,i))+'"></div></div>'
+    +'<div><label>Staff</label><select id="plE'+(i+1)+'"><option value="">same as above</option>'+staff.map(function(e){return '<option value="'+esc(e)+'">'+esc(nameOf(e))+'</option>';}).join('')+'</select></div>';}
+  return h;}
 function plMapUpd(){var k=document.getElementById('plK').value,el=document.getElementById('plMap');if(el)el.innerHTML=k?plMapHtml(k,document.getElementById('plR').value):'';}
 function plSave(id){
   var g=function(x){return document.getElementById(x).value;};
@@ -1634,8 +1652,14 @@ function plSave(id){
   var n=parseInt(g('plN'));if(n>0&&n!==runsOf(g('plK'))){cfg().runs[g('plK')]=n;PEND.cfg=++SEQ;}
   var u=user(),o=id?ops()[id]:{id:newId(),t:'plan',by:u?u.emp:''};
   o.m=g('plM');o.k=g('plK');o.run=rid(g('plR'))||'1';o.emp=g('plE');o.at=g('plAt');o.mm=+g('plMm')||0;o.d=g('plD');o.auto=0;
-  opList('plan').forEach(function(p){if(p.auto&&!p.done&&p.id!==o.id&&(p.m===o.m||(p.k===o.k&&rid(p.run)===o.run))){p.x=1;opPut(p);}});
-  opPut(o);opsCommit();closeModal();
+  var need=id?1:needMachines(o.k),extra=[];
+  for(var i=2;i<=need;i++){var el=document.getElementById('plM'+i);if(el&&el.value){if(el.value===o.m){toast('Pick a different machine for '+((machList(o.k,i-1)||{}).m||'machine '+i));return;}
+    extra.push({id:newId(),t:'plan',by:o.by,m:el.value,k:o.k,run:rid(document.getElementById('plR'+i).value)||machFirstRun(o.k,i-1)||'1',emp:document.getElementById('plE'+i).value||o.emp,at:o.at,mm:o.mm,d:o.d,auto:0});}}
+  if(need>1){var have={};fieldProg(o.k).running.forEach(function(r){have[r.m]=1;});opList('plan').forEach(function(p){if(!p.done&&p.k===o.k&&p.d>=today()&&p.id!==o.id)have[p.m]=1;});have[o.m]=1;extra.forEach(function(x){have[x.m]=1;});
+    var hv=Object.keys(have).length;
+    if(hv<need&&!confirm(fName(o.k)+' starts with '+need+' machines, but only '+hv+' '+(hv===1?'is':'are')+' planned.\n\nSave anyway? The field will show a warning until the other machine is planned or started.'))return;}
+  opList('plan').forEach(function(p){if(p.auto&&!p.done&&p.id!==o.id&&(p.m===o.m||(p.k===o.k&&rid(p.run)===o.run)||extra.some(function(x){return p.m===x.m;}))){p.x=1;opPut(p);}});
+  opPut(o);extra.forEach(opPut);opsCommit();closeModal();
 }
 
 /* ── STAGE 2: supervisor page ─────────────────────────────────────────── */
@@ -1687,13 +1711,15 @@ function vSup(){
   var plrows=plans.map(function(p){var m=mach(p.m),st=machState(p.m);
     return '<tr><td class="n"><b>'+esc(p.at)+'</b>'+(p.d!==T?'<div class="muted small">'+dm(p.d)+'</div>':'')+'</td><td>'+esc(nameOf(p.emp))+'</td><td>'+esc(m?m.n:'?')+'</td>'
       +'<td class="small">'+(st.cur?esc(fName(st.cur.k))+' r'+st.cur.run+' <span class="muted">(in '+tShow(st.inAt)+')</span>':'<span class="muted">idle</span>')+'</td>'
-      +'<td>→ <b>'+esc(fName(p.k))+'</b> run '+p.run+(p.mm?' · '+p.mm+'mm':'')+(p.auto?' <span class="badge c6" title="assumed: same machine, next run, same person — edit to change">auto</span>':'')+'</td><td style="white-space:nowrap">'+mapBtn(p.k,p.run,'')+' <button class="btn o sm" onclick="openPlan({id:'+jsq(p.id)+'})">edit</button></td></tr>';}).join('');
+      +'<td>→ <b>'+esc(fName(p.k))+'</b> run '+p.run+(p.mm?' · '+p.mm+'mm':'')+shortTag(p.k)+(p.auto?' <span class="badge c6" title="assumed: same machine, next run, same person — edit to change">auto</span>':'')+'</td><td style="white-space:nowrap">'+mapBtn(p.k,p.run,'')+' <button class="btn o sm" onclick="openPlan({id:'+jsq(p.id)+'})">edit</button></td></tr>';}).join('');
   return '<div class="filters"><select onchange="S.supEst=this.value;render()"><option value="ALL"'+(sel==='ALL'?' selected':'')+'>All estates</option>'+ests.map(function(e){return '<option'+(e===sel?' selected':'')+'>'+esc(e)+'</option>';}).join('')+'</select>'
     +'<button class="btn sm" onclick="openPlan({est:S.supEst===\'ALL\'?\'\':S.supEst})">+ Plan a move</button><button class="btn o sm" onclick="pull()">↻ Refresh</button></div>'
     +'<div class="kpis"><div class="kpi"><div class="l">Running</div><div class="v">'+nRun+'</div><div class="s">of '+M.length+' machines</div></div>'
     +'<div class="kpi"><div class="l">All machines in by</div><div class="v">'+(allIn?allIn.slice(11,16):'—')+'</div><div class="s">'+(allIn?tShow(allIn).replace(/\d\d:\d\d$/,'')||'today':'')+'</div></div>'
     +'<div class="kpi"><div class="l">Moves planned</div><div class="v">'+plans.length+'</div><div class="s">'+Object.keys(byStaff).length+' staff</div></div>'
     +'<div class="kpi"><div class="l">To start</div><div class="v">'+todo.length+'</div><div class="s">due / definitely / programmed</div></div></div>'
+    +(function(){var sh={};plans.forEach(function(p){if(shortMach(p.k))sh[p.k]=1;});Fl.forEach(function(f){var k=key(f);if(fieldProg(k).running.length&&shortMach(k))sh[k]=1;});var L=Object.keys(sh);
+      return L.length?'<div class="banner err">⚠ <b>Another machine needed:</b> '+L.map(function(k){var x=shortMach(k);return '<span class="lnk" onclick="openPlan({k:'+jsq(k)+'})">'+esc(fName(k))+'</span> ('+x.have+' of '+x.need+')';}).join(' · ')+' — tap to plan it.</div>':'';})()
     +(M.length?'':'<div class="banner warn">No machines set up'+(sel!=='ALL'?' for '+esc(sel):'')+' yet — add them under <span class="lnk" onclick="go(\'set\')">Settings → Machines</span>.</div>')
     +'<div class="card"><h3>Tonight’s moves <span class="muted small" style="font-weight:400">in time order — staff see these on their page</span></h3><div class="tw"><table><thead><tr><th class="n">Time</th><th>Staff</th><th>Machine</th><th>From</th><th>To</th><th></th></tr></thead><tbody>'+(plrows||'<tr><td colspan="6" class="muted pad">No moves planned.</td></tr>')+'</tbody></table></div></div>'
     +'<div class="card"><h3>Fields in progress <span class="muted small" style="font-weight:400">who’s on it now, what’s next and when — a round drops off when all its runs are done, you press ✓ Done, or nothing has run for 3 days</span></h3><div class="tw"><table><thead><tr><th class="fn">Field</th><th>Progress</th><th>On it now</th><th>Next move</th><th class="n">Field finishes ~</th><th></th></tr></thead><tbody>'+(prows||'<tr><td colspan="6" class="muted pad">Nothing part-way through.</td></tr>')+'</tbody></table></div></div>'
