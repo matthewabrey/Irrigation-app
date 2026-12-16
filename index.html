@@ -149,8 +149,8 @@ td.shf .fnm{flex:1;min-width:0}
 .lnk2{color:var(--g1);cursor:pointer;font-weight:600}
 .pri{width:22px;height:22px;border-radius:5px;border:2px solid var(--bd2);cursor:pointer;flex:none;padding:0}
 .rmchip{display:inline-block;padding:1px 7px;border-radius:5px;background:#f1eee6;color:var(--tx2);font-weight:600;font-size:12px;margin:1px 0}
-.rmchip.done{background:#e3e3e3;color:#999;text-decoration:line-through}.rmchip.run{background:#1e88e5;color:#fff}.rmchip.hi{background:#ff6d00;color:#fff}.rmchip.nx{background:#ffd600;color:#3e2b00}
-.rmlab{background:rgba(0,0,0,.72);color:#fff;font:700 12px/1 var(--sans);padding:3px 5px;border-radius:4px;white-space:nowrap;transform:translate(-50%,-50%);display:inline-block}.rmlab.hi{background:#ff6d00}.rmlab.run{background:#1e88e5}.rmlab.nx{background:#ffd600;color:#222}
+.rmchip.done{background:#e3e3e3;color:#999;text-decoration:line-through}.rmchip.run{background:#1e88e5;color:#fff}.rmchip.wait{background:#e53935;color:#fff}.rmchip.hi{background:#ff6d00;color:#fff}.rmchip.nx{background:#ffd600;color:#3e2b00}
+.rmlab{background:rgba(0,0,0,.72);color:#fff;font:700 12px/1 var(--sans);padding:3px 5px;border-radius:4px;white-space:nowrap;transform:translate(-50%,-50%);display:inline-block}.rmlab.hi{background:#ff6d00}.rmlab.run{background:#1e88e5}.rmlab.wait{background:#e53935}.rmlab.nx{background:#ffd600;color:#222}
 .pri.mini{width:14px;height:14px;border-width:2px;cursor:default;display:inline-block;vertical-align:-2px;margin-right:6px}
 .pri.r{background:var(--r1);border-color:var(--r1)}.pri.o{background:var(--r2);border-color:var(--r2)}.pri.g{background:var(--pri);border-color:var(--pri)}.pri.none{background:#fff}
 .stsel{font-size:11px;padding:3px;border:1px solid var(--bd2);border-radius:5px;max-width:92px;background:#fff}
@@ -224,7 +224,7 @@ main{padding:10px}th,td{padding:6px 6px}.hide-m{display:none}.brand b{font-size:
 
 <script>
 /* ═══════════════════════════════════════════════════════════════════════════
-   ABREYS IRRIGATION — v4.7 (16/12/26): a start is recorded as the person whose My moves page it was pressed on (entered-by kept); v4.6 (16/12/26): taking someone else's move leaves it on their list with 'X is going to move this'; its next move goes back to them; v4.5 (16/12/26): estate filter chips (pick several) on Supervisor and My moves, remembered per person; v4.4 (16/12/26): machines out on a field always show everywhere (even if off/renamed in the machine list); finished machines stay in 'Also running' until moved; v4.3 (15/12/26): run maps — orange = where this move goes, blue = running now (with machine and time), yellow = other moves planned, grey = done; v4.2 (15/12/26): phone layout — gun buttons in one row, weather table as cards with labels, bigger chart text; v4.1 (15/12/26): phone layout — tables become cards, compact tiles, Records key folded away, idle machines folded; v4.0 (15/12/26): start screen shows the mm going on at the chosen angle and speed, and the speed for the same mm at each angle (reference 20 mm at 36 m/h on Standard pull, in Settings); v3.9 (15/12/26): gun angles renamed — Standard pull (8–4), Just right (8–12), Just left (12–4), Headland pull (5–1), Boom; 'Irrigator' at 6; v3.8 (15/12/26): gun angle picked from 5 watch-face pictures (7 to 4, 7 to 12, 12 to 4, 4 to 2, boom); v3.7 (15/12/26): move card shows where to pick the machine up and when the other person says it finishes; v3.6 (15/12/26): My moves — no repeat 'Machines you've started' cards (only machines with no next move); Stopped early on the move card; v3.5 (15/12/26): machines out on a field always appear in the picker, even if missing from the machine list; v3.4 (15/12/26): machine picker shows where each machine is (ready to move / running with finish time / idle); v3.3 (15/12/26): updates itself (checks for a new version every 5 min / on waking) and redraws as soon as the phone wakes; v3.2 (15/12/26): a machine past its finish time goes red — 'Finished 14:30 — you can move this now'; v3.1 (15/12/26): fields that start with 2+ machines — plan them together, warning if only one is planned; v3.0 (15/12/26): plan-a-move shows the field's run map (run to start in yellow); staff see what else is running on their estate and can take a move; v2.9 (15/12/26): run-map boundaries matched by crop too (Barn Breck ≠ Barn Breck Palgrave), warning when a field's parts are far apart; v2.8 (15/12/26): field areas shown in hectares (water totals stay in ac-in); v2.7 (15/12/26): probe graph zoom (+/−, double-tap, Ctrl+wheel, drag), days to show, full screen; v2.6 (15/12/26): probes linked by name switch to their IrriMAX graph (lines) automatically; v2.5 (15/12/26): probe fuel-gauge dial next to each field (tap = full IrriMAX graph); v2.4 (15/12/26): Find probes links each probe straight to its IrriMAX graph (full/refill lines); weather stations use their IrriMAX names; v2.3 (15/12/26): Weather tab (every IrriMAX station: last 48 h, then pick a station and days); v2.2 (15/12/26): Admin finds every probe automatically (by location / name) and matches pasted graph links in bulk; v2.1 (15/12/26): soil moisture probes (little graph + Probe day, via irrigation-probes worker) and Graham's weekly recs upload on Admin; v2.0 (04/12/26): groups on one field are put together as one map (Part A / Part B, runs B1…), linked together on Admin with tick boxes; v1.9 Admin keeps links; v1.8 (04/12/26): field sheet Runs card (order + tap-to-enlarge map, or ‘no run map linked’); v1.7 (01/12/26): Supervisor in-progress shows who/when/next, ✓ Done, idle rounds drop off; v1.6 (23/11/26): Admin brings through 2027 veg fields only + lists veg fields with no runs; v1.5 own irrigation-relay; v1.4 run maps (Admin upload → map + next run for staff and supervisors); v1.3 priority sort on the Sort button — irrigation.abreys.app
+   ABREYS IRRIGATION — v4.8 (16/12/26): run maps show a machine sitting finished on a run in red; overdue moves stay on the map (yellow) and ‘I’ll move this one’ takes the existing move instead of making a new one; v4.7 (16/12/26): a start is recorded as the person whose My moves page it was pressed on (entered-by kept); v4.6 (16/12/26): taking someone else's move leaves it on their list with 'X is going to move this'; its next move goes back to them; v4.5 (16/12/26): estate filter chips (pick several) on Supervisor and My moves, remembered per person; v4.4 (16/12/26): machines out on a field always show everywhere (even if off/renamed in the machine list); finished machines stay in 'Also running' until moved; v4.3 (15/12/26): run maps — orange = where this move goes, blue = running now (with machine and time), yellow = other moves planned, grey = done; v4.2 (15/12/26): phone layout — gun buttons in one row, weather table as cards with labels, bigger chart text; v4.1 (15/12/26): phone layout — tables become cards, compact tiles, Records key folded away, idle machines folded; v4.0 (15/12/26): start screen shows the mm going on at the chosen angle and speed, and the speed for the same mm at each angle (reference 20 mm at 36 m/h on Standard pull, in Settings); v3.9 (15/12/26): gun angles renamed — Standard pull (8–4), Just right (8–12), Just left (12–4), Headland pull (5–1), Boom; 'Irrigator' at 6; v3.8 (15/12/26): gun angle picked from 5 watch-face pictures (7 to 4, 7 to 12, 12 to 4, 4 to 2, boom); v3.7 (15/12/26): move card shows where to pick the machine up and when the other person says it finishes; v3.6 (15/12/26): My moves — no repeat 'Machines you've started' cards (only machines with no next move); Stopped early on the move card; v3.5 (15/12/26): machines out on a field always appear in the picker, even if missing from the machine list; v3.4 (15/12/26): machine picker shows where each machine is (ready to move / running with finish time / idle); v3.3 (15/12/26): updates itself (checks for a new version every 5 min / on waking) and redraws as soon as the phone wakes; v3.2 (15/12/26): a machine past its finish time goes red — 'Finished 14:30 — you can move this now'; v3.1 (15/12/26): fields that start with 2+ machines — plan them together, warning if only one is planned; v3.0 (15/12/26): plan-a-move shows the field's run map (run to start in yellow); staff see what else is running on their estate and can take a move; v2.9 (15/12/26): run-map boundaries matched by crop too (Barn Breck ≠ Barn Breck Palgrave), warning when a field's parts are far apart; v2.8 (15/12/26): field areas shown in hectares (water totals stay in ac-in); v2.7 (15/12/26): probe graph zoom (+/−, double-tap, Ctrl+wheel, drag), days to show, full screen; v2.6 (15/12/26): probes linked by name switch to their IrriMAX graph (lines) automatically; v2.5 (15/12/26): probe fuel-gauge dial next to each field (tap = full IrriMAX graph); v2.4 (15/12/26): Find probes links each probe straight to its IrriMAX graph (full/refill lines); weather stations use their IrriMAX names; v2.3 (15/12/26): Weather tab (every IrriMAX station: last 48 h, then pick a station and days); v2.2 (15/12/26): Admin finds every probe automatically (by location / name) and matches pasted graph links in bulk; v2.1 (15/12/26): soil moisture probes (little graph + Probe day, via irrigation-probes worker) and Graham's weekly recs upload on Admin; v2.0 (04/12/26): groups on one field are put together as one map (Part A / Part B, runs B1…), linked together on Admin with tick boxes; v1.9 Admin keeps links; v1.8 (04/12/26): field sheet Runs card (order + tap-to-enlarge map, or ‘no run map linked’); v1.7 (01/12/26): Supervisor in-progress shows who/when/next, ✓ Done, idle rounds drop off; v1.6 (23/11/26): Admin brings through 2027 veg fields only + lists veg fields with no runs; v1.5 own irrigation-relay; v1.4 run maps (Admin upload → map + next run for staff and supervisors); v1.3 priority sort on the Sort button — irrigation.abreys.app
    Masters (re-read every load, never copied): FieldPlan.html (fields, estates,
    zones, cropping, water rates, isOurs/zone rules) and Omnia via the relay
    (varieties, onion types, working areas, field names).
@@ -1503,6 +1503,7 @@ function fName(k){var f=BYKEY[k];return f?f.field:k;}
 function fEst(k){var f=BYKEY[k];return f?f.estate:'';}
 
 // the set currently (or last) on each machine
+function planOpen(p){return !p.done&&!p.x&&p.d>=addDays(today(),-3);}
 function machState(id){
   var ss=opList('set').filter(function(s){return s.m===id;}).sort(function(a,b){return a.s<b.s?1:-1;});
   var cur=ss[0]||null,now=nowDT();if(!cur)return {cur:null,running:false,inAt:null};
@@ -1570,7 +1571,7 @@ function autoNext(set,again){
   opList('plan').forEach(function(p){if(!p.auto||p.done)return;
     if(p.m===set.m){p.x=1;opPut(p);}                                                           // an older guess for this machine
     else if(p.k===set.k&&rid(p.run)===rid(set.run)){p.x=1;opPut(p);redo.push(p.m);}});         // another machine was going to this run — it gets a new guess
-  if(!opList('plan').some(function(p){return !p.done&&p.m===set.m&&p.d>=today();})){          // unless the supervisor already has its next move
+  if(!opList('plan').some(function(p){return planOpen(p)&&p.m===set.m;})){          // unless the supervisor already has its next move
     var nx=runAfter(set.k,set.run);                                                            // none after the last run on its list
     if(nx&&set.f)opPut({id:'a_'+set.id,t:'plan',auto:1,by:'auto',m:set.m,k:set.k,run:nx,emp:set.own||set.emp,at:set.f.slice(11,16),d:set.f.slice(0,10),mm:set.mm||0});
   }
@@ -1579,8 +1580,12 @@ function autoNext(set,again){
 // machines already running when this came in (or started on another phone) get their assumed next move too
 function ensureAuto(){
   if(PREVIEW||is26()||!user())return;var n=0,O=ops();
+  // repair: an extra move made by 'I'll move this one' while the machine already had an (overdue) next move — keep the first one, give it the taker
+  opList('plan').forEach(function(p){if(!planOpen(p)||!p.taker||p.by!==p.taker)return;
+    var first=opList('plan').filter(function(q){return q.id!==p.id&&planOpen(q)&&q.m===p.m&&q.k===p.k&&(q.u||0)<(p.u||0);})[0];
+    if(first){if(!first.taker&&first.emp!==p.taker)first.taker=p.taker;first.auto=0;p.x=1;opPut(first);opPut(p);n++;}});
   machines().forEach(function(m){var st=machState(m.id),c=st.cur;if(!c||!st.running||O['a_'+c.id])return;
-    if(opList('plan').some(function(p){return !p.done&&p.m===m.id&&p.d>=today();}))return;
+    if(opList('plan').some(function(p){return planOpen(p)&&p.m===m.id;}))return;
     var before=Object.keys(O).length;autoNext(c,1);if(Object.keys(O).length>before)n++;});
   if(n){persistShadow();schedSave();}
 }
@@ -1685,7 +1690,7 @@ function needMachines(k){var Q=rmSeqs(k),n=Q.filter(function(q){return /machine\
 function machList(k,i){var n=function(q){return +(/machine\s*(\d+)/i.exec(q.m||'')||[0,9])[1];},Q=rmSeqs(k).filter(function(q){return /machine\s*\d/i.test(q.m||'');}).sort(function(a,b){return n(a)-n(b);});return Q[i]||null;}
 function firstRunFor(k){return needMachines(k)>1&&machFirstRun(k,0)||nextRun(k,true);}   // Machine 1's first run when a field starts with several
 function machFirstRun(k,i){var q=machList(k,i);if(!q)return '';var t=rmTaken(k,true);for(var a=0;a<q.steps.length;a++)for(var b=0;b<q.steps[a].ids.length;b++)if(t.indexOf(q.steps[a].ids[b])<0)return q.steps[a].ids[b];return '';}
-function machOnField(k){var m={};fieldProg(k).running.forEach(function(r){m[r.m]=1;});opList('plan').forEach(function(p){if(!p.done&&p.k===k&&p.d>=today())m[p.m]=1;});return Object.keys(m).length;}
+function machOnField(k){var m={};fieldProg(k).running.forEach(function(r){m[r.m]=1;});opList('plan').forEach(function(p){if(planOpen(p)&&p.k===k)m[p.m]=1;});return Object.keys(m).length;}
 // warning while a field that needs N machines has fewer running/planned
 function shortMach(k){var n=needMachines(k);if(n<2)return null;var h=machOnField(k);return h>0&&h<n?{need:n,have:h}:null;}
 function shortTag(k){var x=shortMach(k);return x?'<div class="shortm">⚠ needs '+x.need+' machines — only '+x.have+' on / planned</div>':'';}
@@ -1709,7 +1714,7 @@ function plSave(id){
   var need=id?1:needMachines(o.k),extra=[];
   for(var i=2;i<=need;i++){var el=document.getElementById('plM'+i);if(el&&el.value){if(el.value===o.m){toast('Pick a different machine for '+((machList(o.k,i-1)||{}).m||'machine '+i));return;}
     extra.push({id:newId(),t:'plan',by:o.by,m:el.value,k:o.k,run:rid(document.getElementById('plR'+i).value)||machFirstRun(o.k,i-1)||'1',emp:document.getElementById('plE'+i).value||o.emp,at:o.at,mm:o.mm,d:o.d,auto:0});}}
-  if(need>1){var have={};fieldProg(o.k).running.forEach(function(r){have[r.m]=1;});opList('plan').forEach(function(p){if(!p.done&&p.k===o.k&&p.d>=today()&&p.id!==o.id)have[p.m]=1;});have[o.m]=1;extra.forEach(function(x){have[x.m]=1;});
+  if(need>1){var have={};fieldProg(o.k).running.forEach(function(r){have[r.m]=1;});opList('plan').forEach(function(p){if(planOpen(p)&&p.k===o.k&&p.id!==o.id)have[p.m]=1;});have[o.m]=1;extra.forEach(function(x){have[x.m]=1;});
     var hv=Object.keys(have).length;
     if(hv<need&&!confirm(fName(o.k)+' starts with '+need+' machines, but only '+hv+' '+(hv===1?'is':'are')+' planned.\n\nSave anyway? The field will show a warning until the other machine is planned or started.'))return;}
   opList('plan').forEach(function(p){if(p.auto&&!p.done&&p.id!==o.id&&(p.m===o.m||(p.k===o.k&&rid(p.run)===o.run)||extra.some(function(x){return p.m===x.m;}))){p.x=1;opPut(p);}});
@@ -1867,7 +1872,7 @@ function vStaff(){
 }
 // a staff member takes the next move of a machine someone else is running
 function takeMove(mid){var who=S.staffAs||(user()||{}).emp;if(!who)return;var st=machState(mid),c=st.cur;if(!c)return;
-  var nx=opList('plan').filter(function(p){return !p.done&&p.m===mid&&p.d>=today();}).sort(function(a,b){return (a.d+a.at)<(b.d+b.at)?-1:1;})[0];
+  var nx=opList('plan').filter(function(p){return planOpen(p)&&p.m===mid;}).sort(function(a,b){return (a.d+a.at)<(b.d+b.at)?-1:1;})[0];
   if(nx&&nx.taker&&nx.taker!==who&&!confirm(nameOf(nx.taker)+' is already going to move this. Move it instead?'))return;
   if(nx){if(!nx.emp)nx.emp=c.own||c.emp||who;if(nx.emp===who){delete nx.taker;}else nx.taker=who;nx.auto=0;opPut(nx);}
   else{var r=runAfter(c.k,c.run);if(!r){toast('That’s the last run on its list — ask your supervisor where it goes next');return;}
@@ -2167,7 +2172,7 @@ function rmRunIds(k){var o=[];rmSeqs(k).forEach(function(s){s.steps.forEach(func
 function rmOrderTxt(k){return rmSeqs(k).map(function(s){return (s.m?s.m+': ':'')+s.steps.map(function(st){return st.t;}).join(' → ');}).join('  ·  ');}
 // runs already started in the current cycle, plus (optionally) runs planned but not started yet
 function rmTaken(k,withPlans){var fp=fieldProg(k),t=(fp.pid&&!fp.complete)?fp.runs.map(rid):[];
-  if(withPlans)opList('plan').forEach(function(p){if(p.k===k&&!p.done&&p.d>=addDays(today(),-1))t.push(rid(p.run));});return t;}
+  if(withPlans)opList('plan').forEach(function(p){if(p.k===k&&planOpen(p))t.push(rid(p.run));});return t;}
 /* the next step in the field's run order: after a given run (same machine line), or the first not yet started */
 function rmNext(k,after,withPlans){
   var seqs=rmSeqs(k);if(!seqs.length)return null;var taken=rmTaken(k,withPlans);
@@ -2185,21 +2190,24 @@ function rmAfterTxt(k,run){var n=rmNext(k,run,false);if(!n)return '';if(n.end||!
 /* the Runs card on the field sheet: order per machine (done / next marked) and a small map — tap it for the full map */
 // one colour scheme on every map: orange = the run this move goes to, blue = running now,
 // yellow = other moves already planned on this field, grey = done this round, white = still to do
-function rmPlannedIds(k,except){var o=[];opList('plan').forEach(function(p){if(!p.done&&p.k===k&&p.d>=today()){var r=rid(p.run);if(r!==except&&o.indexOf(r)<0)o.push(r);}});return o;}
-function rmRunningTxt(k){var L=fieldProg(k).running.map(function(r){var m=mach(r.m);return 'run '+esc(rid(r.run))+' ('+esc(m?m.n:'?')+', in '+tShow(r.f)+')';});return L.length?'Running now: '+L.join(' · '):'';}
+function rmPlannedIds(k,except){var o=[];opList('plan').forEach(function(p){if(planOpen(p)&&p.k===k){var r=rid(p.run);if(r!==except&&o.indexOf(r)<0)o.push(r);}});return o;}
+function rmWaiting(k){var o=[],lim=addDays(today(),-4);opList('set').forEach(function(s){if(s.k!==k)return;var st=machState(s.m);if(st.cur&&st.cur.id===s.id&&!st.running&&(st.inAt||s.s)>=lim)o.push(s);});return o;}
+function rmHere(k){var h={};rmWaiting(k).forEach(function(s){h[rid(s.run)]='w';});fieldProg(k).running.forEach(function(r){h[rid(r.run)]=1;});return h;}
+function rmRunningTxt(k){var L=fieldProg(k).running.map(function(r){var m=mach(r.m);return 'run '+esc(rid(r.run))+' ('+esc(m?m.n:'?')+', in '+tShow(r.f)+')';});
+  var W=rmWaiting(k).map(function(r){var m=mach(r.m);return 'run '+esc(rid(r.run))+' ('+esc(m?m.n:'?')+', finished '+tShow(r.end||r.f)+')';});
+  return (L.length?'Running now: '+L.join(' · '):'')+(W.length?(L.length?'<br>':'')+'<span style="color:#c62828">Finished, waiting to be moved: '+W.join(' · ')+'</span>':'');}
 function rmFieldBlock(k,pick){
   var F=rmField(k);
   if(!F)return '<div class="banner warn" style="margin:10px 0">🗺 <b>No run map linked for this field.</b> '+(RUNMAP?'Draw its runs in Land App and upload the map on the Admin page, or link its runs there by hand.':'Run maps haven’t been published yet — upload the Land App run map on the Admin page.')+'</div>';
-  var seqs=rmSeqs(k),taken=rmTaken(k,false),nx=rmNext(k,null,true),hi=pick?rid(pick):'',nids=rmPlannedIds(k,hi),running={};
-  fieldProg(k).running.forEach(function(r){running[rid(r.run)]=1;});
-  var chip=function(st){var c=hi&&st.ids.indexOf(hi)>=0?'hi':st.ids.some(function(i){return running[i];})?'run':st.ids.some(function(i){return nids.indexOf(i)>=0;})?'nx':st.ids.length&&st.ids.every(function(i){return taken.indexOf(i)>=0;})?'done':'';return '<span class="rmchip '+c+'">'+esc(st.t)+'</span>';};
+  var seqs=rmSeqs(k),taken=rmTaken(k,false),nx=rmNext(k,null,true),hi=pick?rid(pick):'',nids=rmPlannedIds(k,hi),running=rmHere(k);
+  var chip=function(st){var c=hi&&st.ids.indexOf(hi)>=0?'hi':st.ids.some(function(i){return running[i]===1;})?'run':st.ids.some(function(i){return running[i]==='w';})?'wait':st.ids.some(function(i){return nids.indexOf(i)>=0;})?'nx':st.ids.length&&st.ids.every(function(i){return taken.indexOf(i)>=0;})?'done':'';return '<span class="rmchip '+c+'">'+esc(st.t)+'</span>';};
   var order=seqs.length?seqs.map(function(q){return '<div style="margin:3px 0"><b>'+esc(q.m||'Order')+'</b> '+q.steps.map(chip).join('<span class="muted"> → </span>')+'</div>';}).join('')
     :'<div class="banner warn" style="margin:4px 0">This field’s runs are on the map but <b>no run order is linked</b> — add an “Order: 1,2,3…” label in Land App.</div>';
   var n=Object.keys(F.runs).length;
   return '<div class="card" style="margin:10px 0"><h3>Runs <span class="muted small" style="font-weight:400">'+n+' run'+(n===1?'':'s')+(F.dur&&F.dur.length?' · ⏱ '+esc(F.dur.join(' / ')):'')+(!hi&&nx&&nx.st?' · next to start: <b>'+esc(nx.st.t)+'</b>':'')+'</span><span class="sp"></span>'+mapBtn(k,'','Full map')+'</h3><div class="pad">'
     +order+(rmRunningTxt(k)?'<div class="small" style="margin-top:4px;color:#1565c0;font-weight:600">'+rmRunningTxt(k)+'</div>':'')+(F.notes&&F.notes.length?'<div class="small" style="color:#6b4e00;margin-top:4px">⚠ '+F.notes.map(esc).join(' · ')+'</div>':'')
     +'<div onclick="openMap('+jsq(k)+',\'\')" style="cursor:zoom-in;margin-top:8px;border:1px solid var(--bd);border-radius:8px;background:#2f3d24;overflow:hidden" title="tap to enlarge">'+rmSvg(F,taken,nids,running,hi)+'</div>'
-    +'<div class="small muted" style="margin-top:4px">Tap the map to enlarge (satellite, your location, directions) · <span class="rmchip hi">orange</span> this move goes here · <span class="rmchip run">blue</span> running now · <span class="rmchip nx">yellow</span> other moves planned · <span class="rmchip done">grey</span> done this round</div></div></div>';
+    +'<div class="small muted" style="margin-top:4px">Tap the map to enlarge (satellite, your location, directions) · <span class="rmchip hi">orange</span> this move goes here · <span class="rmchip run">blue</span> running now · <span class="rmchip wait">red</span> finished, waiting to move · <span class="rmchip nx">yellow</span> other moves planned · <span class="rmchip done">grey</span> done this round</div></div></div>';
 }
 function rmSvg(F,taken,nids,running,hi){
   var W=600,H=230,P=18,pts=[];Object.keys(F.runs).forEach(function(i){F.runs[i].p.forEach(function(p){pts.push(p);});});(F.ring||[]).forEach(function(p){pts.push(p);});
@@ -2212,11 +2220,11 @@ function rmSvg(F,taken,nids,running,hi){
   var o='<svg viewBox="0 0 '+W+' '+H+'" width="100%" style="display:block" xmlns="http://www.w3.org/2000/svg">';
   if(F.ring)o+='<polygon points="'+F.ring.map(function(p){return X(p)+','+Y(p);}).join(' ')+'" fill="rgba(255,255,255,.06)" stroke="#fff" stroke-width="1.5" stroke-dasharray="5 4"/>';
   var lab='';
-  Object.keys(F.runs).forEach(function(id){var r=F.runs[id],col=hi&&id===hi?'#ff6d00':running[id]?'#1e88e5':nids.indexOf(id)>=0?'#ffd600':taken.indexOf(id)>=0?'#9e9e9e':'#ffffff',w=hi&&id===hi?6:running[id]||nids.indexOf(id)>=0?5:3;
+  Object.keys(F.runs).forEach(function(id){var r=F.runs[id],col=hi&&id===hi?'#ff6d00':running[id]?(running[id]==='w'?'#e53935':'#1e88e5'):nids.indexOf(id)>=0?'#ffd600':taken.indexOf(id)>=0?'#9e9e9e':'#ffffff',w=hi&&id===hi?6:running[id]||nids.indexOf(id)>=0?5:3;
     var d=r.p.map(function(p,i){return (i?'L':'M')+X(p)+' '+Y(p);}).join(' ');
     o+='<path d="'+d+'" stroke="#000" stroke-opacity=".5" stroke-width="'+(w+2)+'" fill="none" stroke-linecap="round"/><path d="'+d+'" stroke="'+col+'" stroke-width="'+w+'" fill="none" stroke-linecap="round"/>';
     var m=r.p.length===2?[(r.p[0][0]+r.p[1][0])/2,(r.p[0][1]+r.p[1][1])/2]:r.p[Math.floor(r.p.length/2)],t=id.replace(/#\d+$/,'').replace(/'/g,'').toUpperCase();
-    lab+='<g><rect x="'+(X(m)-(6+t.length*3.4))+'" y="'+(Y(m)-8)+'" width="'+(12+t.length*6.8)+'" height="16" rx="3" fill="'+(hi&&id===hi?'#ff6d00':running[id]?'#1e88e5':nids.indexOf(id)>=0?'#ffd600':'rgba(0,0,0,.75)')+'"/><text x="'+X(m)+'" y="'+(+Y(m)+4)+'" text-anchor="middle" font-family="Inter,sans-serif" font-size="11" font-weight="700" fill="'+(nids.indexOf(id)>=0?'#222':'#fff')+'">'+esc(t)+'</text></g>';});
+    lab+='<g><rect x="'+(X(m)-(6+t.length*3.4))+'" y="'+(Y(m)-8)+'" width="'+(12+t.length*6.8)+'" height="16" rx="3" fill="'+(hi&&id===hi?'#ff6d00':running[id]?(running[id]==='w'?'#e53935':'#1e88e5'):nids.indexOf(id)>=0?'#ffd600':'rgba(0,0,0,.75)')+'"/><text x="'+X(m)+'" y="'+(+Y(m)+4)+'" text-anchor="middle" font-family="Inter,sans-serif" font-size="11" font-weight="700" fill="'+(nids.indexOf(id)>=0?'#222':'#fff')+'">'+esc(t)+'</text></g>';});
   return o+lab+'</svg>';
 }
 function mapBtn(k,run,label){return rmField(k)?'<button class="btn o sm" onclick="event.stopPropagation();openMap('+jsq(k)+','+jsq(String(run==null?'':run))+')">🗺 '+(label||'Map')+'</button>':'';}
@@ -2233,9 +2241,9 @@ var _map=null,_myDot=null,_watch=null;
 function openMap(k,hi,data,title){
   var F=data||rmField(k);if(!F){toast('No run map for this field yet — upload one on the Admin page');return;}
   var f=k?BYKEY[k]:null,fp=k?fieldProg(k):null,taken=k?rmTaken(k,false):[],running={};
-  if(fp)fp.running.forEach(function(s){running[rid(s.run)]=1;});
+  if(k&&!data)running=rmHere(k);
   hi=rid(hi||'');var nextIds=k&&!data?rmPlannedIds(k,hi):[];
-  var chip=function(st){var cls=hi&&st.ids.indexOf(hi)>=0?'hi':st.ids.some(function(i){return running[i];})?'run':st.ids.some(function(i){return nextIds.indexOf(i)>=0;})?'nx':st.ids.length&&st.ids.every(function(i){return taken.indexOf(i)>=0;})?'done':'';
+  var chip=function(st){var cls=hi&&st.ids.indexOf(hi)>=0?'hi':st.ids.some(function(i){return running[i]===1;})?'run':st.ids.some(function(i){return running[i]==='w';})?'wait':st.ids.some(function(i){return nextIds.indexOf(i)>=0;})?'nx':st.ids.length&&st.ids.every(function(i){return taken.indexOf(i)>=0;})?'done':'';
     return '<span class="rmchip '+cls+'">'+esc(st.t)+'</span>';};
   var seqs=(F.seqs||[]).filter(function(s){return s.steps.length;});
   var hiRun=hi&&F.runs[hi];
@@ -2245,7 +2253,7 @@ function openMap(k,hi,data,title){
     +'<div class="small" style="margin:6px 0">'+(seqs.map(function(s){return '<div style="margin:3px 0"><b>'+esc(s.m||'Order')+'</b> '+s.steps.map(chip).join('<span class="muted"> → </span>')+'</div>';}).join('')||'<span class="muted">No order on the map — runs shown by number.</span>')+'</div>'
     +(F.notes&&F.notes.length?'<div class="banner warn" style="margin:6px 0">'+F.notes.map(esc).join('<br>')+'</div>':'')
     +'<div id="rmMap" style="height:58vh;border-radius:8px;background:#22311a;margin-top:6px"></div>'
-    +'<div class="small muted" style="margin-top:6px"><span class="rmchip hi">orange</span> this move goes here · <span class="rmchip run">blue</span> running now · <span class="rmchip nx">yellow</span> other moves planned · <span class="rmchip done">grey</span> done this round</div>'
+    +'<div class="small muted" style="margin-top:6px"><span class="rmchip hi">orange</span> this move goes here · <span class="rmchip run">blue</span> running now · <span class="rmchip wait">red</span> finished, waiting to move · <span class="rmchip nx">yellow</span> other moves planned · <span class="rmchip done">grey</span> done this round</div>'
     +'<div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><button class="btn o sm" onclick="mapLocate()">📍 Where am I?</button>'
     +(hiRun?'<a class="btn o sm" style="text-decoration:none" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination='+hiRun.p[0][1]+','+hiRun.p[0][0]+'">🧭 Directions to run '+esc(hi)+'</a>':'')+'</div>');
   loadLeaflet().then(function(){
@@ -2255,11 +2263,11 @@ function openMap(k,hi,data,title){
     var b=[];
     if(F.ring){var pg=L.polygon(F.ring.map(function(p){return [p[1],p[0]];}),{color:'#fff',weight:2,dashArray:'6 6',fill:false}).addTo(_map);b.push(pg.getBounds());}
     Object.keys(F.runs).forEach(function(id){var r=F.runs[id],ll=r.p.map(function(p){return [p[1],p[0]];});
-      var col=hi&&id===hi?'#ff6d00':running[id]?'#1e88e5':nextIds.indexOf(id)>=0?'#ffd600':taken.indexOf(id)>=0?'#9e9e9e':'#ffffff',w=id===hi?7:running[id]||nextIds.indexOf(id)>=0?5:4;
+      var col=hi&&id===hi?'#ff6d00':running[id]?(running[id]==='w'?'#e53935':'#1e88e5'):nextIds.indexOf(id)>=0?'#ffd600':taken.indexOf(id)>=0?'#9e9e9e':'#ffffff',w=id===hi?7:running[id]||nextIds.indexOf(id)>=0?5:4;
       var ln=L.polyline(ll,{color:'#000',weight:w+3,opacity:.45}).addTo(_map);L.polyline(ll,{color:col,weight:w,opacity:.95}).addTo(_map);
       L.circleMarker(ll[0],{radius:4,color:'#000',weight:1,fillColor:col,fillOpacity:1}).addTo(_map);L.circleMarker(ll[ll.length-1],{radius:4,color:'#000',weight:1,fillColor:col,fillOpacity:1}).addTo(_map);
       var mid=ll[Math.floor(ll.length/2)];if(ll.length===2)mid=[(ll[0][0]+ll[1][0])/2,(ll[0][1]+ll[1][1])/2];
-      L.marker(mid,{icon:L.divIcon({className:'',html:'<div class="rmlab'+(id===hi?' hi':running[id]?' run':nextIds.indexOf(id)>=0?' nx':'')+'">'+esc(id.replace(/#\d+$/,'').replace(/'/g,'').toUpperCase())+'</div>',iconSize:null})}).addTo(_map);
+      L.marker(mid,{icon:L.divIcon({className:'',html:'<div class="rmlab'+(id===hi?' hi':running[id]?(running[id]==='w'?' wait':' run'):nextIds.indexOf(id)>=0?' nx':'')+'">'+esc(id.replace(/#\d+$/,'').replace(/'/g,'').toUpperCase())+'</div>',iconSize:null})}).addTo(_map);
       b.push(ln.getBounds());});
     var all=b.reduce(function(a,x){return a?a.extend(x):L.latLngBounds(x.getSouthWest(),x.getNorthEast());},null);
     if(hiRun){_map.fitBounds(all,{padding:[20,20]});}else if(all)_map.fitBounds(all,{padding:[20,20]});
