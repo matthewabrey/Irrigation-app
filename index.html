@@ -164,7 +164,7 @@ table.sheet th.tday{background:#fdf1e2;color:var(--tx)}
 .sc.pred{background:#fbe3e0;color:var(--r1);font-size:10px;font-weight:800;line-height:1.1}
 .sc.pred.gra{background:#f6c9c3;color:#8e1b12}.fin-flash{display:block;margin:6px 0;padding:8px 10px;border-radius:8px;background:#d32f2f;color:#fff;font-weight:800;font-size:15px;animation:finBlink 1.2s ease-in-out infinite}@keyframes finBlink{0%,100%{background:#d32f2f;box-shadow:0 0 0 0 rgba(211,47,47,.6)}50%{background:#ff6f60;box-shadow:0 0 0 6px rgba(211,47,47,0)}}@media(prefers-reduced-motion:reduce){.fin-flash{animation:none}}
 .mvday{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:var(--g1);margin-top:3px}.mvday.past{color:#b3261e}.mvst{margin:8px 0 2px;padding:7px 10px;border-radius:8px;font-weight:700;font-size:15px}.mvst.wait{background:#eef3fb;color:#1f4f8f;border:1px solid #c9d8ef}.mvst.ok{background:#e8f5e9;color:#1b5e20}
-.wgs{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;padding:12px}.wg{border:1px solid var(--bd);border-radius:10px;padding:10px 8px;text-align:center;background:#fff}.wgn{font-weight:700;font-size:13.5px;min-height:34px}.wgp{font-family:var(--serif);font-size:22px;font-weight:700;margin-top:-4px}@media(max-width:600px){.wgs{grid-template-columns:1fr 1fr;gap:8px;padding:8px}.wgn{font-size:12.5px}}
+.wgs{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;padding:12px}.wg{border:1px solid var(--bd);border-radius:10px;padding:10px 8px;text-align:center;background:#fff}.wg.tot{border:2px solid var(--g1);background:#f4f8ef}.wgn{font-weight:700;font-size:13.5px;min-height:34px}.wgp{font-family:var(--serif);font-size:22px;font-weight:700;margin-top:-4px}@media(max-width:600px){.wgs{grid-template-columns:1fr 1fr;gap:8px;padding:8px}.wgn{font-size:12.5px}}
 .pairw{background:#fff4d6;border:1px solid #f0c24b;border-radius:8px;padding:8px 10px;margin:4px 0 8px;font-size:14px;color:#6b4a00}
 .sc .psrc{font-size:9px;font-weight:600;opacity:.85;margin-top:1px}
 .takenote{background:#f1e9fb;color:#4a2a7a;border-radius:8px;padding:6px 10px;margin:6px 0;font-size:13.5px}
@@ -1259,8 +1259,14 @@ function gaugeSvg(pct,col,mark){var W=150,H=92,cx=75,cy=78,R=60,a=function(p){va
     +'<line x1="'+cx+'" y1="'+cy+'" x2="'+n[0].toFixed(1)+'" y2="'+n[1].toFixed(1)+'" stroke="#222" stroke-width="3" stroke-linecap="round"/><circle cx="'+cx+'" cy="'+cy+'" r="5" fill="#222"/></svg>';}
 function waterGauges(inE,compact){var L=zoneTotals().filter(function(x){var e=x.z.estate;return !inE||(e==='__BW'?(inE('Blakeney')||inE('Wretham')||inE('Blakeney + Wretham')):inE(e));});
   if(!L.length)return '';var M=function(g){return g>=1e6?fmt(g/1e6,g>=1e7?0:1)+'M':fmt(g/1e3,0)+'K';};
+  // estates with more than one licence get a combined dial first
+  var byE={},out=[];L.forEach(function(x){(byE[x.z.estate]=byE[x.z.estate]||[]).push(x);});
+  L.forEach(function(x){var g=byE[x.z.estate];if(!g)return;if(g.length>1){var gal=0,used=0,still=0;g.forEach(function(y){gal+=y.z.gal;used+=y.used;still+=y.stillNeed;});
+      out.push({z:{name:x.z.estate+' — total ('+g.length+' licences)',gal:gal,estate:x.z.estate},used:used,left:gal-used,pct:Math.max(0,Math.min(100,(gal-used)/gal*100)),stillNeed:still,after:gal-used-still,tot:1});}
+    g.forEach(function(y){out.push(y);});delete byE[x.z.estate];});
+  L=out;
   var cards=L.map(function(x){var col=x.pct<15?'#c62828':x.pct<40?'#f2a33a':'#43a047',short=x.stillNeed>x.left,mark=x.stillNeed>0?Math.max(0,x.after/x.z.gal*100):null;
-    return '<div class="wg"><div class="wgn">'+esc(x.z.name)+'</div>'+gaugeSvg(x.pct,col,mark)
+    return '<div class="wg'+(x.tot?' tot':'')+'"><div class="wgn">'+esc(x.z.name)+'</div>'+gaugeSvg(x.pct,col,mark)
       +'<div class="wgp" style="color:'+col+'">'+fmt(x.pct,0)+'% left</div><div class="small"><b>'+M(Math.max(0,x.left))+'</b> of '+M(x.z.gal)+' gal</div>'
       +'<div class="small muted">used '+M(x.used)+' · still to go on '+M(x.stillNeed)+'</div>'
       +(x.stillNeed?(short?'<div class="small" style="color:#b3261e;font-weight:700">⚠ short by '+M(x.stillNeed-x.left)+'</div>':'<div class="small" style="color:#1f4f8f;font-weight:600">'+M(x.after)+' spare after ('+fmt(x.after/x.z.gal*100,0)+'%)</div>'):'')+'</div>';}).join('');
